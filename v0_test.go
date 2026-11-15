@@ -554,6 +554,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 
 		// dependsOn
+		"dependsOn_proprietary_name_missing.yml": ValidationResults{
+			ValidationError{File: "", Key: "dependsOn.proprietary[0].name", Description: "name is a required field", Line: 55, Column: 7},
+		},
 		"dependsOn_open_name_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0]", Description: "wrong type for this field", Line: 56, Column: 1},
 		},

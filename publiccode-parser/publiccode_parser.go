@@ -1,3 +1,8 @@
+// Publiccode-parser validates a publiccode.yml file from a local path or an
+// HTTP(S) URL. It reports validation errors and warnings as text or, with
+// -json, as a JSON list. Use -no-network to disable network checks or
+// -no-external-checks to disable all external resource checks. Run with -help
+// for the available flags.
 package main
 
 import (

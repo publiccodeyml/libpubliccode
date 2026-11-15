@@ -62,7 +62,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	)
 	disableNetworkPtr := flags.Bool(
 		"no-network", false,
-		"Disables checks that require network connections (URL existence and oEmbed). This makes validation much faster.",
+		"Disables checks that require network connections (URL existence). This makes validation much faster.",
 	)
 	disableExternalChecksPtr := flags.Bool(
 		"no-external-checks", false,

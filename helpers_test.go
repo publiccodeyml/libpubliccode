@@ -2,6 +2,7 @@ package publiccode
 
 import (
 	"errors"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -101,10 +102,17 @@ func withFileName(name string, expected error) error {
 }
 
 // The expected diagnostics are written with no file name, because every test
-// here parses a file whose name the parser reports on each of them.
+// here parses a file whose name the parser reports on each of them: the path
+// as passed for a local file, the last path segment for a URL.
 func checkParseErrors(t *testing.T, err error, test testType) {
 	t.Helper()
-	expected := withFileName(path.Base(test.file), test.err)
+
+	name := test.file
+	if u, err := url.Parse(name); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
+		name = path.Base(u.Path)
+	}
+
+	expected := withFileName(name, test.err)
 
 	switch {
 	case expected == nil && err != nil:

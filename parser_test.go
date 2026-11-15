@@ -290,15 +290,21 @@ func TestToURL(t *testing.T) {
 	}
 }
 
-// The diagnostics must name the file that was validated, whatever it is
-// called, or an editor reading the errorformat output jumps to the wrong file.
+// The diagnostics must name the file that was validated, wherever it sits and
+// whatever it is called, or an editor reading the errorformat output jumps to
+// the wrong file.
 func TestParseReportsInputFileName(t *testing.T) {
 	source, err := os.ReadFile("testdata/v0/invalid/categories_invalid.yml")
 	if err != nil {
 		t.Fatalf("can't read the fixture: %v", err)
 	}
 
-	file := filepath.Join(t.TempDir(), "my-amazing-code.yaml")
+	dir := filepath.Join(t.TempDir(), "sub")
+	if err = os.Mkdir(dir, 0o700); err != nil {
+		t.Fatalf("can't create the fixture directory: %v", err)
+	}
+
+	file := filepath.Join(dir, "my-amazing-code.yaml")
 	//nolint:gosec // The destination is a fixed filename under t.TempDir().
 	if err = os.WriteFile(file, source, 0o600); err != nil {
 		t.Fatalf("can't write the fixture copy: %v", err)
@@ -318,12 +324,12 @@ func TestParseReportsInputFileName(t *testing.T) {
 
 	for _, result := range results {
 		var ve ValidationError
-		if errors.As(result, &ve) && ve.File != "my-amazing-code.yaml" {
-			t.Errorf("got file %q, want %q", ve.File, "my-amazing-code.yaml")
+		if errors.As(result, &ve) && ve.File != file {
+			t.Errorf("got file %q, want %q", ve.File, file)
 		}
 	}
 
-	want := "my-amazing-code.yaml:13:5: error: "
+	want := file + ":13:5: error: "
 	if !strings.HasPrefix(results.Error(), want) {
 		t.Errorf("got %q, want a diagnostic starting with %q", results.Error(), want)
 	}
@@ -352,22 +358,22 @@ func TestParseStreamReportsDefaultFileName(t *testing.T) {
 	}
 }
 
-// Test the fileNameFromURL function.
-func TestFileNameFromURL(t *testing.T) {
+// Test the diagnosticFileName function.
+func TestDiagnosticFileName(t *testing.T) {
 	expected := []struct {
+		uri  string
 		in   *url.URL
 		want string
 	}{
-		{nil, ""},
-		{&url.URL{Scheme: "file", Path: "/path/to/my-amazing-code.yaml"}, "my-amazing-code.yaml"},
-		{&url.URL{Scheme: "file", Path: ""}, ""},
-		{&url.URL{Scheme: "https", Host: "example.org", Path: "/dir/publiccode.yml"}, "publiccode.yml"},
-		{&url.URL{Scheme: "https", Host: "example.org", Path: "/"}, ""},
+		{"sub/publiccode.yml", &url.URL{Scheme: "file", Path: "/cwd/sub/publiccode.yml"}, "sub/publiccode.yml"},
+		{"/path/to/my-amazing-code.yaml", &url.URL{Scheme: "file", Path: "/path/to/my-amazing-code.yaml"}, "/path/to/my-amazing-code.yaml"},
+		{"https://example.org/dir/publiccode.yml", &url.URL{Scheme: "https", Host: "example.org", Path: "/dir/publiccode.yml"}, "publiccode.yml"},
+		{"https://example.org/", &url.URL{Scheme: "https", Host: "example.org", Path: "/"}, ""},
 	}
 
 	for _, test := range expected {
-		if got := fileNameFromURL(test.in); got != test.want {
-			t.Errorf("%v: expected %q got %q", test.in, test.want, got)
+		if got := diagnosticFileName(test.uri, test.in); got != test.want {
+			t.Errorf("%q: expected %q got %q", test.uri, test.want, got)
 		}
 	}
 }

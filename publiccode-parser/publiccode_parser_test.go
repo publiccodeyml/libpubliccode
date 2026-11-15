@@ -110,8 +110,8 @@ func TestRunJSONReportsInputFileName(t *testing.T) {
 		t.Fatalf("expected at least one entry, got %q", stdout)
 	}
 
-	if results[0]["file"] != "categories_invalid.yml" {
-		t.Errorf("expected the name of the validated file, got %v", results[0]["file"])
+	if results[0]["file"] != invalidFile {
+		t.Errorf("expected the path of the validated file, got %v", results[0]["file"])
 	}
 }
 

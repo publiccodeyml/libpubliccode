@@ -42,8 +42,8 @@ const defaultFileName = "publiccode.yml"
 
 // ValidationError reports a parsing or validation failure in a publiccode.yml file.
 type ValidationError struct {
-	// Name of the validated file, with no directory part. It is empty when
-	// the input is a stream, which has no name.
+	// Path of the validated file as passed to Parse, or the last path segment
+	// of its URL. It is empty when the input is a stream, which has no name.
 	File        string `json:"file"`
 	Key         string `json:"key"`
 	Description string `json:"description"`

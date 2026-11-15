@@ -185,7 +185,7 @@ func NewDefaultParser() (*Parser, error) {
 // The returned [PublicCode] may be nil if parsing fails before decoding.
 // A non-nil PublicCode does not imply that validation succeeded.
 func (p *Parser) ParseStream(in io.Reader) (PublicCode, error) {
-	return p.parseStream(in, nil)
+	return p.parseStream(in, nil, "")
 }
 
 // Parse reads and validates a publiccode.yml file from a local path or an HTTP(S) URL.
@@ -239,35 +239,31 @@ func (p *Parser) Parse(uri string) (PublicCode, error) {
 
 	defer stream.Close()
 
-	return p.parseStream(stream, fileURL)
+	return p.parseStream(stream, fileURL, diagnosticFileName(uri, fileURL))
 }
 
-func (p *Parser) parseStream(in io.Reader, fileURL *url.URL) (PublicCode, error) {
+func (p *Parser) parseStream(in io.Reader, fileURL *url.URL, fileName string) (PublicCode, error) {
 	publiccode, err := p.parseAndValidate(in, fileURL)
 
 	if results, ok := errors.AsType[ValidationResults](err); ok {
-		setFileName(results, fileNameFromURL(fileURL))
+		setFileName(results, fileName)
 	}
 
 	return publiccode, err
 }
 
-// fileNameFromURL returns the name to report in the diagnostics for the input
-// at fileURL. Only the last path segment is used, because the errorformat
-// prefix ends at the first colon and a whole URL there would send an editor
-// nowhere.
-func fileNameFromURL(fileURL *url.URL) string {
-	if fileURL == nil {
-		return ""
-	}
-
-	var name string
-
+// diagnosticFileName returns the name to report in the diagnostics for uri,
+// which toURL resolved to fileURL. A local path is kept as passed, so that an
+// editor following the errorformat output opens the validated file from the
+// same working directory. A URL keeps only its last path segment, because the
+// errorformat prefix ends at the first colon and a whole URL there would send
+// an editor nowhere.
+func diagnosticFileName(uri string, fileURL *url.URL) string {
 	if fileURL.Scheme == "file" {
-		name = filepath.Base(fileURL.Path)
-	} else {
-		name = path.Base(fileURL.Path)
+		return uri
 	}
+
+	name := path.Base(fileURL.Path)
 
 	// Base() answers "." for an empty path and "/" for the root, neither of
 	// which is a file name.

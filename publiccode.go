@@ -1,6 +1,7 @@
 package publiccode
 
 // SupportedVersions lists the publiccode.yml versions this parser supports.
+// The last entry is the latest minor version.
 var SupportedVersions = []string{
 	"0",
 	"0.2", "0.2.0", "0.2.1", "0.2.2",

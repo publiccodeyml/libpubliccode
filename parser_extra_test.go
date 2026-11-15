@@ -292,6 +292,53 @@ func TestParseStreamVersion06(t *testing.T) {
 	}
 }
 
+func TestParseStreamNewSupportedVersion(t *testing.T) {
+	original := SupportedVersions
+	t.Cleanup(func() { SupportedVersions = original })
+	SupportedVersions = append(append([]string(nil), SupportedVersions...), "0.9.0", "0.90", "0.9")
+
+	data, err := os.ReadFile("testdata/v0/valid/no-network/standard_minimal_example.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		version string
+		warning bool
+	}{
+		{"0", false},
+		{"0.9", false},
+		{"0.9.0", false},
+		{"0.8", true},
+		{"0.90", true},
+	} {
+		t.Run(tc.version, func(t *testing.T) {
+			p, err := NewParser(ParserConfig{DisableNetwork: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			input := strings.Replace(string(data), `publiccodeYmlVersion: "0"`, `publiccodeYmlVersion: "`+tc.version+`"`, 1)
+			pc, err := p.ParseStream(strings.NewReader(input))
+			if pc == nil {
+				t.Fatal("expected a parsed document")
+			}
+			if !tc.warning {
+				if err != nil {
+					t.Fatalf("unexpected diagnostics: %v", err)
+				}
+
+				return
+			}
+			expected := ValidationResults{
+				ValidationWarning{Key: "publiccodeYmlVersion", Description: "v" + tc.version + " is not the latest version, use '0'. Parsing this file as v0.9.", Line: 1, Column: 1},
+			}
+			if !reflect.DeepEqual(err, expected) {
+				t.Fatalf("unexpected diagnostics: got %#v, want %#v", err, expected)
+			}
+		})
+	}
+}
+
 func TestParseUTF8ByteOrderMark(t *testing.T) {
 	p, err := NewParser(ParserConfig{DisableExternalChecks: true})
 	if err != nil {

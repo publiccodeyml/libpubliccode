@@ -425,8 +425,8 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 
 	var ve ValidationResults
 
-	if slices.Contains(SupportedVersions, version) && version != "0" && !strings.HasPrefix(version, "0.8") {
-		latestVersion := SupportedVersions[len(SupportedVersions)-1]
+	latestVersion := SupportedVersions[len(SupportedVersions)-1]
+	if version != "0" && version != latestVersion && !strings.HasPrefix(version, latestVersion+".") {
 		line, column := getPositionInFile("publiccodeYmlVersion", file)
 
 		ve = append(ve, ValidationWarning{

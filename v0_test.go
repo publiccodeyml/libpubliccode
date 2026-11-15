@@ -411,6 +411,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"description_en_shortDescription_missing.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.shortDescription", Description: "shortDescription is a required field", Line: 20, Column: 5},
 		},
+		"description_en_shortDescription_too_long.yml": ValidationResults{
+			ValidationError{File: "", Key: "description.en.shortDescription", Description: "shortDescription must be a maximum of 150 characters in length", Line: 22, Column: 5},
+		},
 		"description_en_longDescription_missing.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription is a required field", Line: 20, Column: 5},
 		},

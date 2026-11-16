@@ -1,7 +1,6 @@
 package publiccode
 
 import (
-	"path/filepath"
 	"testing"
 )
 
@@ -17,7 +16,7 @@ func TestInvalidTestcasesV1(t *testing.T) {
 	}
 
 	for _, dir := range dirs {
-		testFiles, _ := filepath.Glob(dir + "*yml")
+		testFiles := fixtureFiles(t, dir+"*yml")
 
 		for _, file := range testFiles {
 			t.Run(file, func(t *testing.T) {

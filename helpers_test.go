@@ -56,11 +56,29 @@ func parseNoNetwork(file string) error {
 	return err
 }
 
+// Return the fixture files matching the glob pattern. A pattern that matches
+// nothing fails the test, so a moved directory or a typo cannot turn a
+// fixture test into one that checks no file.
+func fixtureFiles(t *testing.T, pattern string) []string {
+	t.Helper()
+
+	files, err := filepath.Glob(pattern)
+	if err != nil {
+		t.Fatalf("bad fixture pattern %q: %v", pattern, err)
+	}
+
+	if len(files) == 0 {
+		t.Fatalf("no fixture file matches %q", pattern)
+	}
+
+	return files
+}
+
 // Check all the YAML files matching the glob pattern and fail for each file
 // with parsing or validation errors.
 func checkValidFiles(t *testing.T, pattern string) {
 	t.Helper()
-	testFiles, _ := filepath.Glob(pattern)
+	testFiles := fixtureFiles(t, pattern)
 	for _, file := range testFiles {
 		t.Run(file, func(t *testing.T) {
 			if err := parse(file); err != nil {
@@ -74,7 +92,7 @@ func checkValidFiles(t *testing.T, pattern string) {
 // with parsing or validation errors, with the network disabled.
 func checkValidFilesNoNetwork(t *testing.T, pattern string) {
 	t.Helper()
-	testFiles, _ := filepath.Glob(pattern)
+	testFiles := fixtureFiles(t, pattern)
 	for _, file := range testFiles {
 		t.Run(file, func(t *testing.T) {
 			if err := parseNoNetwork(file); err != nil {

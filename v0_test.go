@@ -503,6 +503,12 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"maintenance_contacts_missing_with_type_internal.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts is a required field when \"type\" is \"internal\"", Line: 44, Column: 3},
 		},
+		"maintenance_contacts_empty_with_type_community.yml": ValidationResults{
+			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts must contain at least 1 item", Line: 47, Column: 3},
+		},
+		"maintenance_contacts_empty_with_type_internal.yml": ValidationResults{
+			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts must contain at least 1 item", Line: 47, Column: 3},
+		},
 		"maintenance_contacts_name_missing.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contacts[0].name", Description: "name is a required field", Line: 47, Column: 7},
 		},
@@ -511,6 +517,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"maintenance_contractors_missing_with_type_contract.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors is a required field when \"type\" is \"contract\"", Line: 44, Column: 3},
+		},
+		"maintenance_contractors_empty_with_type_contract.yml": ValidationResults{
+			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors must contain at least 1 item", Line: 47, Column: 3},
 		},
 		"maintenance_contractors_invalid_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contractors", Description: "wrong type for this field", Line: 47, Column: 1},

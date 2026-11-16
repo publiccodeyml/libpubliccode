@@ -51,9 +51,9 @@ type PublicCodeV1 struct {
 	} `json:"legal" yaml:"legal"`
 
 	Maintenance struct {
-		Type        string          `json:"type"                  validate:"required,oneof=internal contract community none"                        yaml:"type"`
-		Contractors *[]ContractorV1 `json:"contractors,omitempty" validate:"required_if=Type contract,excluded_unless=Type contract,omitempty,dive" yaml:"contractors,omitempty"`
-		Contacts    *[]ContactV1    `json:"contacts,omitempty"    validate:"required_if=Type community,required_if=Type internal,omitempty,dive"    yaml:"contacts,omitempty"`
+		Type        string          `json:"type"                  validate:"required,oneof=internal contract community none"                              yaml:"type"`
+		Contractors *[]ContractorV1 `json:"contractors,omitempty" validate:"required_if=Type contract,excluded_unless=Type contract,omitempty,min=1,dive" yaml:"contractors,omitempty"`
+		Contacts    *[]ContactV1    `json:"contacts,omitempty"    validate:"required_if=Type community,required_if=Type internal,omitempty,min=1,dive"    yaml:"contacts,omitempty"`
 	} `json:"maintenance" yaml:"maintenance"`
 
 	Localisation struct {

@@ -52,9 +52,9 @@ func TestValidateFieldsV1Direct(t *testing.T) {
 			MainCopyrightOwner *string `json:"mainCopyrightOwner,omitempty" yaml:"mainCopyrightOwner,omitempty"`
 		}{License: "MIT"},
 		Maintenance: struct {
-			Type        string          `json:"type"                  validate:"required,oneof=internal contract community none"                        yaml:"type"`
-			Contractors *[]ContractorV1 `json:"contractors,omitempty" validate:"required_if=Type contract,excluded_unless=Type contract,omitempty,dive" yaml:"contractors,omitempty"`
-			Contacts    *[]ContactV1    `json:"contacts,omitempty"    validate:"required_if=Type community,required_if=Type internal,omitempty,dive"    yaml:"contacts,omitempty"`
+			Type        string          `json:"type"                  validate:"required,oneof=internal contract community none"                              yaml:"type"`
+			Contractors *[]ContractorV1 `json:"contractors,omitempty" validate:"required_if=Type contract,excluded_unless=Type contract,omitempty,min=1,dive" yaml:"contractors,omitempty"`
+			Contacts    *[]ContactV1    `json:"contacts,omitempty"    validate:"required_if=Type community,required_if=Type internal,omitempty,min=1,dive"    yaml:"contacts,omitempty"`
 		}{Type: "none"},
 		Localisation: struct {
 			LocalisationReady  *bool    `json:"localisationReady"  validate:"required"                                     yaml:"localisationReady"`

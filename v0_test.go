@@ -275,6 +275,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"organisation_uri_wrong_italian_pa2.yml": ValidationResults{
 			ValidationError{File: "", Key: "organisation.uri", Description: "uri must be a valid Italian Public Administration Code (iPA) with format 'urn:x-italian-pa:[codiceIPA]' (see https://github.com/publiccodeyml/italian-organizations-ipa-vocabulary)", Line: 19, Column: 3},
 		},
+		"organisation_uri_wrong_italian_pa_mixed_case.yml": ValidationResults{
+			ValidationError{File: "", Key: "organisation.uri", Description: "uri must be a valid Italian Public Administration Code (iPA) with format 'urn:x-italian-pa:[codiceIPA]' (see https://github.com/publiccodeyml/italian-organizations-ipa-vocabulary)", Line: 19, Column: 3},
+		},
 
 		// inputTypes
 		"inputTypes_invalid.yml": ValidationResults{

@@ -169,7 +169,9 @@ func RegisterLocalErrorMessages(v *validator.Validate, trans ut.Translator) erro
 				field := fe.Field()
 				val, _ := fe.Value().(string)
 
-				if strings.HasPrefix(val, "urn:x-italian-pa:") {
+				// Validation has already failed. An unknown iPA code should get the
+				// iPA error even with a prefix like "URN:X-Italian-PA:".
+				if strings.HasPrefix(strings.ToLower(val), "urn:x-italian-pa:") {
 					t, _ := ut.T("organisation_uri_invalid_italian_pa", field)
 
 					return t

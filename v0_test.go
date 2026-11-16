@@ -164,7 +164,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"landingURL_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "landingURL", Description: "landingURL must be an HTTP URL", Line: 8, Column: 1},
-			ValidationError{File: "", Key: "landingURL", Description: "'???' not reachable: missing URL scheme", Line: 8, Column: 1},
 			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 21, Column: 1},
 			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 62, Column: 5},
 			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 102, Column: 3},
@@ -333,7 +332,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		// roadmap
 		"roadmap_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "roadmap", Description: "roadmap must be an HTTP URL", Line: 4, Column: 1},
-			ValidationError{File: "", Key: "roadmap", Description: "'foobar' not reachable: missing URL scheme", Line: 4, Column: 1},
 		},
 		"roadmap_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "roadmap", Description: "wrong type for this field", Line: 4, Column: 1},
@@ -431,7 +429,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"description_en_documentation_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.documentation", Description: "documentation must be an HTTP URL", Line: 25, Column: 5},
-			ValidationError{File: "", Key: "description.en.documentation", Description: "'not_a_url' not reachable: missing URL scheme", Line: 25, Column: 5},
+		},
+		"description_en_documentation_ftp_scheme.yml": ValidationResults{
+			ValidationError{File: "", Key: "description.en.documentation", Description: "documentation must be an HTTP URL", Line: 25, Column: 5},
 		},
 		"description_en_documentation_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.documentation", Description: "wrong type for this field", Line: 25, Column: 1},
@@ -439,7 +439,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"description_en_apiDocumentation_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "apiDocumentation must be an HTTP URL", Line: 41, Column: 5},
-			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "'abc' not reachable: missing URL scheme", Line: 41, Column: 5},
 		},
 		"description_en_apiDocumentation_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "wrong type for this field", Line: 43, Column: 1},

@@ -13,6 +13,13 @@ import (
 // RFC 3986 scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ).
 var urlSchemeRegexp = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
 
+// isHTTPURL runs the same check as the url_http_url struct tag. The
+// reachability checks skip a value that tag already rejected, so one mistake
+// gets one error and no request goes out for it.
+func isHTTPURL(u *URL) bool {
+	return sharedValidate.Var(u.String(), "http_url") == nil
+}
+
 type validateFn func(publiccode PublicCode, parser *Parser, network bool, baseURL *url.URL) error
 
 // validateFieldsV0 validates publiccode.yml with additional rules not validatable
@@ -40,13 +47,13 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		}
 	}
 
-	if checksNetwork && publiccodev0.LandingURL != nil {
+	if checksNetwork && publiccodev0.LandingURL != nil && isHTTPURL(publiccodev0.LandingURL) {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev0.LandingURL)); !reachable {
 			vr = append(vr, newUnreachableError("landingURL", publiccodev0.LandingURL, err))
 		}
 	}
 
-	if checksNetwork && publiccodev0.Roadmap != nil {
+	if checksNetwork && publiccodev0.Roadmap != nil && isHTTPURL(publiccodev0.Roadmap) {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev0.Roadmap)); !reachable {
 			vr = append(vr, newUnreachableError("roadmap", publiccodev0.Roadmap, err))
 		}
@@ -208,7 +215,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 			))
 		}
 
-		if checksNetwork && desc.Documentation != nil {
+		if checksNetwork && desc.Documentation != nil && isHTTPURL(desc.Documentation) {
 			if reachable, err := parser.isReachable(*(*url.URL)(desc.Documentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.documentation", lang), desc.Documentation, err,
@@ -216,7 +223,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 			}
 		}
 
-		if checksNetwork && desc.APIDocumentation != nil {
+		if checksNetwork && desc.APIDocumentation != nil && isHTTPURL(desc.APIDocumentation) {
 			if reachable, err := parser.isReachable(*(*url.URL)(desc.APIDocumentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.apiDocumentation", lang), desc.APIDocumentation, err,
@@ -370,13 +377,13 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 		}
 	}
 
-	if checksNetwork && publiccodev1.LandingURL != nil {
+	if checksNetwork && publiccodev1.LandingURL != nil && isHTTPURL(publiccodev1.LandingURL) {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev1.LandingURL)); !reachable {
 			vr = append(vr, newUnreachableError("landingURL", publiccodev1.LandingURL, err))
 		}
 	}
 
-	if checksNetwork && publiccodev1.Roadmap != nil {
+	if checksNetwork && publiccodev1.Roadmap != nil && isHTTPURL(publiccodev1.Roadmap) {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev1.Roadmap)); !reachable {
 			vr = append(vr, newUnreachableError("roadmap", publiccodev1.Roadmap, err))
 		}
@@ -424,7 +431,7 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 	}
 
 	for lang, desc := range publiccodev1.Description {
-		if checksNetwork && desc.Documentation != nil {
+		if checksNetwork && desc.Documentation != nil && isHTTPURL(desc.Documentation) {
 			if reachable, err := parser.isReachable(*(*url.URL)(desc.Documentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.documentation", lang), desc.Documentation, err,
@@ -432,7 +439,7 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 			}
 		}
 
-		if checksNetwork && desc.APIDocumentation != nil {
+		if checksNetwork && desc.APIDocumentation != nil && isHTTPURL(desc.APIDocumentation) {
 			if reachable, err := parser.isReachable(*(*url.URL)(desc.APIDocumentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.apiDocumentation", lang), desc.APIDocumentation, err,

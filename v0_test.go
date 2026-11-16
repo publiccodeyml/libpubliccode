@@ -931,7 +931,7 @@ func TestUrlMissingWithoutPath(t *testing.T) {
 		t.Errorf("Can't create parser: %v", err)
 	}
 
-	testFiles, _ := filepath.Glob("testdata/v0/invalid/url_missing.yml")
+	testFiles := fixtureFiles(t, "testdata/v0/invalid/url_missing.yml")
 	for _, file := range testFiles {
 		baseName := path.Base(file)
 		if expected[baseName] == nil {

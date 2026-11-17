@@ -73,10 +73,10 @@ func TestPlainHTTPGetsNoToken(t *testing.T) {
 	u, _ := url.Parse(srv.URL + "/logo.png")
 	p.domain = Domain{UseTokenFor: []string{u.Host}, BasicAuth: []string{"user:pass"}}
 
-	if reachable, err := p.isReachable(*u); !reachable || err != nil {
+	if reachable, err := p.isReachable(t.Context(), *u); !reachable || err != nil {
 		t.Fatalf("expected reachable, got %v, %v", reachable, err)
 	}
-	if ok, err := p.validLogo(*u, true); !ok || err != nil {
+	if ok, err := p.validLogo(t.Context(), *u, true); !ok || err != nil {
 		t.Fatalf("expected valid logo, got %v, %v", ok, err)
 	}
 	if len(auth) != 2 || auth[0] != "" || auth[1] != "" {
@@ -123,11 +123,11 @@ func TestRedirectToPlainHTTPGetsNoToken(t *testing.T) {
 	u, _ := url.Parse(secure.URL + "/logo.png")
 	p.domain = Domain{UseTokenFor: []string{u.Host}, BasicAuth: []string{"user:pass"}}
 
-	if reachable, err := p.isReachable(*u); !reachable || err != nil {
+	if reachable, err := p.isReachable(t.Context(), *u); !reachable || err != nil {
 		t.Fatalf("expected reachable, got %v, %v", reachable, err)
 	}
 	hop, _ := url.Parse(secure.URL + "/hop.png")
-	if ok, err := p.validLogo(*hop, true); !ok || err != nil {
+	if ok, err := p.validLogo(t.Context(), *hop, true); !ok || err != nil {
 		t.Fatalf("expected valid logo, got %v, %v", ok, err)
 	}
 
@@ -190,7 +190,7 @@ func TestGetHeaderFromDomainMatch(t *testing.T) {
 
 func TestIsReachableMissingScheme(t *testing.T) {
 	p, _ := NewParser(ParserConfig{DisableNetwork: true})
-	_, err := p.isReachable(url.URL{Scheme: "", Host: "example.com", Path: "/"})
+	_, err := p.isReachable(t.Context(), url.URL{Scheme: "", Host: "example.com", Path: "/"})
 	if err == nil {
 		t.Fatal("expected error for missing scheme")
 	}
@@ -207,7 +207,7 @@ func TestIsReachableNon200(t *testing.T) {
 
 	p, _ := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
 	parsed, _ := url.Parse(srv.URL + "/path")
-	reachable, err := p.isReachable(*parsed)
+	reachable, err := p.isReachable(t.Context(), *parsed)
 	if reachable {
 		t.Error("expected not reachable for 404 response")
 	}
@@ -223,7 +223,7 @@ func TestIsReachableErrorOmitsURL(t *testing.T) {
 
 	p, _ := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
 	parsed, _ := url.Parse(target)
-	reachable, err := p.isReachable(*parsed)
+	reachable, err := p.isReachable(t.Context(), *parsed)
 	if reachable || err == nil {
 		t.Fatalf("expected an unreachable URL, got %v, %v", reachable, err)
 	}
@@ -239,7 +239,7 @@ func TestIsImageFileNamesRequestedURL(t *testing.T) {
 
 	p, _ := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
 	parsed, _ := url.Parse(srv.URL + "/shot.png")
-	_, err := p.isImageFile(*parsed, true)
+	_, err := p.isImageFile(t.Context(), *parsed, true)
 
 	want := "downloading " + srv.URL + "/shot.png: not found"
 	if err == nil || err.Error() != want {
@@ -250,7 +250,7 @@ func TestIsImageFileNamesRequestedURL(t *testing.T) {
 func TestIsImageFileInvalidExtension(t *testing.T) {
 	p, _ := NewParser(ParserConfig{DisableNetwork: true})
 	u := url.URL{Scheme: "file", Path: "/tmp/test.gif"}
-	ok, err := p.isImageFile(u, false)
+	ok, err := p.isImageFile(t.Context(), u, false)
 	if ok {
 		t.Error("expected false for .gif extension")
 	}
@@ -262,7 +262,7 @@ func TestIsImageFileInvalidExtension(t *testing.T) {
 func TestIsImageFileValidExtensionMissing(t *testing.T) {
 	p, _ := NewParser(ParserConfig{DisableNetwork: true})
 	u := url.URL{Scheme: "file", Path: "/nonexistent/test.png"}
-	ok, err := p.isImageFile(u, false)
+	ok, err := p.isImageFile(t.Context(), u, false)
 	if ok {
 		t.Error("expected false for nonexistent file")
 	}
@@ -274,7 +274,7 @@ func TestIsImageFileValidExtensionMissing(t *testing.T) {
 func TestValidLogoInvalidExtension(t *testing.T) {
 	p, _ := NewParser(ParserConfig{DisableNetwork: true})
 	u := url.URL{Scheme: "file", Path: "/tmp/test.gif"}
-	ok, err := p.validLogo(u, false)
+	ok, err := p.validLogo(t.Context(), u, false)
 	if ok {
 		t.Error("expected false for .gif extension")
 	}
@@ -286,7 +286,7 @@ func TestValidLogoInvalidExtension(t *testing.T) {
 func TestValidLogoMissingFile(t *testing.T) {
 	p, _ := NewParser(ParserConfig{DisableNetwork: true})
 	u := url.URL{Scheme: "file", Path: "/nonexistent/logo.svg"}
-	ok, err := p.validLogo(u, false)
+	ok, err := p.validLogo(t.Context(), u, false)
 	if ok {
 		t.Error("expected false for nonexistent file")
 	}
@@ -306,7 +306,7 @@ func TestValidLogoRemoteNoNetwork(t *testing.T) {
 
 	parsed, _ := url.Parse(srv.URL + "/logo.svg")
 	// network=false: fileExists returns true for non-file scheme, and validLogo skips download
-	ok, err := p.validLogo(*parsed, false)
+	ok, err := p.validLogo(t.Context(), *parsed, false)
 	if !ok {
 		t.Errorf("expected true for remote SVG with network=false (no download): %v", err)
 	}
@@ -327,7 +327,7 @@ func TestValidLogoRemoteDownloadFailure(t *testing.T) {
 
 	p, _ := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
 	parsed, _ := url.Parse(srv.URL + "/logo.png")
-	ok, err := p.validLogo(*parsed, true)
+	ok, err := p.validLogo(t.Context(), *parsed, true)
 	// The downloaded file is not a valid PNG, so DecodeConfig should fail.
 	if ok {
 		t.Error("expected false for invalid PNG content")
@@ -345,7 +345,7 @@ func TestIsReachableSuccess(t *testing.T) {
 
 	p, _ := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
 	parsed, _ := url.Parse(srv.URL + "/path")
-	reachable, err := p.isReachable(*parsed)
+	reachable, err := p.isReachable(t.Context(), *parsed)
 	if !reachable {
 		t.Errorf("expected reachable for 200 response, got err: %v", err)
 	}
@@ -401,7 +401,7 @@ func TestValidLogoRemoteSingleFetch(t *testing.T) {
 			u, _ := url.Parse(srv.URL + "/" + tc.name)
 			p.domain = Domain{UseTokenFor: []string{u.Host}, BasicAuth: []string{"user:pass"}}
 			p.httpclient = httpclient.New(srv.Client())
-			ok, err := p.validLogo(*u, true)
+			ok, err := p.validLogo(t.Context(), *u, true)
 			if tc.wantError == "" {
 				if !ok || err != nil {
 					t.Fatalf("expected valid logo, got %v, %v", ok, err)
@@ -437,7 +437,7 @@ func TestValidLogoLocalPNG(t *testing.T) {
 		if err := os.WriteFile(filename, content, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		ok, err := p.validLogo(url.URL{Scheme: "file", Path: filename}, false)
+		ok, err := p.validLogo(t.Context(), url.URL{Scheme: "file", Path: filename}, false)
 		wantValid := bytes.Equal(content, body.Bytes())
 		if ok != wantValid || (err == nil) != wantValid {
 			t.Errorf("expected valid=%v, got %v, %v", wantValid, ok, err)

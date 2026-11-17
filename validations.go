@@ -2,6 +2,7 @@ package publiccode
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -109,7 +110,7 @@ func getHeaderFromDomain(domain Domain, url string) map[string]string {
 // An URL resource is reachable if it returns HTTP 200. Only the status
 // counts, so the body is not downloaded. The error gives the cause and does
 // not name the URL: callers name it.
-func (p *Parser) isReachable(u url.URL) (bool, error) {
+func (p *Parser) isReachable(ctx context.Context, u url.URL) (bool, error) {
 	// Don't check if we are running in WASM because we'd most likely
 	// fail due to CORS errors.
 	if runtime.GOARCH == "wasm" {
@@ -126,7 +127,7 @@ func (p *Parser) isReachable(u url.URL) (bool, error) {
 		return err == nil, err
 	}
 
-	err := p.httpclient.Check(key, getHeaderFromDomain(p.domain, key))
+	err := p.httpclient.CheckWithContext(ctx, key, getHeaderFromDomain(p.domain, key))
 	if err != nil {
 		err = fmt.Errorf("%w", err)
 	}
@@ -155,7 +156,7 @@ func (p *Parser) withURLChecks() *Parser {
 //
 // It supports relative paths and turns them into remote URLs or file:// URLs
 // depending on the value of baseURL.
-func (p *Parser) toAbsoluteURL(file string, baseURL *url.URL, network bool) *url.URL {
+func (p *Parser) toAbsoluteURL(ctx context.Context, file string, baseURL *url.URL, network bool) *url.URL {
 	// Check if file is an absolute URL
 	if uri, err := url.ParseRequestURI(file); err == nil {
 		if !network {
@@ -163,7 +164,7 @@ func (p *Parser) toAbsoluteURL(file string, baseURL *url.URL, network bool) *url
 		}
 
 		// this uses the network to detect the git branch
-		if raw := p.getRawFile(uri); raw != nil {
+		if raw := p.getRawFile(ctx, uri); raw != nil {
 			return raw
 		}
 
@@ -184,8 +185,10 @@ func (p *Parser) toAbsoluteURL(file string, baseURL *url.URL, network bool) *url
 // resolveFile runs toAbsoluteURL and adds a warning to vr when file is a
 // relative path with no base URL to resolve it against, so the user knows
 // it was not checked.
-func (p *Parser) resolveFile(key, file string, baseURL *url.URL, network bool, vr *ValidationResults) *url.URL {
-	u := p.toAbsoluteURL(file, baseURL, network)
+func (p *Parser) resolveFile(
+	ctx context.Context, key, file string, baseURL *url.URL, network bool, vr *ValidationResults,
+) *url.URL {
+	u := p.toAbsoluteURL(ctx, file, baseURL, network)
 	if u == nil && baseURL == nil {
 		*vr = append(*vr, newValidationWarningf(
 			key, "'%s' not checked: the raw files of the url repository can't be located, "+
@@ -197,7 +200,7 @@ func (p *Parser) resolveFile(key, file string, baseURL *url.URL, network bool, v
 }
 
 // fileExists returns true if the file resource exists.
-func (p *Parser) fileExists(u url.URL, network bool) (bool, error) {
+func (p *Parser) fileExists(ctx context.Context, u url.URL, network bool) (bool, error) {
 	// Don't check if we are running in WASM because there's no stat(2) there
 	if runtime.GOARCH == "wasm" {
 		return true, nil
@@ -215,7 +218,7 @@ func (p *Parser) fileExists(u url.URL, network bool) (bool, error) {
 	}
 
 	if network {
-		reachable, err := p.isReachable(u)
+		reachable, err := p.isReachable(ctx, u)
 
 		return reachable, err
 	}
@@ -225,7 +228,7 @@ func (p *Parser) fileExists(u url.URL, network bool) (bool, error) {
 
 // isImageFile check whether the string is a valid image. It also checks if the file exists.
 // It returns true if it is an image or false if it's not and an error, if any.
-func (p *Parser) isImageFile(u url.URL, network bool) (bool, error) {
+func (p *Parser) isImageFile(ctx context.Context, u url.URL, network bool) (bool, error) {
 	validExt := []string{".png", ".jpg", ".jpeg", ".webp", ".avif"}
 	ext := strings.ToLower(filepath.Ext(u.Path))
 
@@ -233,7 +236,7 @@ func (p *Parser) isImageFile(u url.URL, network bool) (bool, error) {
 		return false, fmt.Errorf("invalid file extension for: %s", netutil.DisplayURL(&u)) //nolint:err113,lll // dynamic message with path context
 	}
 
-	exists, err := p.fileExists(u, network)
+	exists, err := p.fileExists(ctx, u, network)
 	if !exists && u.Scheme != "file" && u.Scheme != "" {
 		return false, &downloadError{URL: netutil.DisplayURL(&u), Err: err}
 	}
@@ -243,7 +246,7 @@ func (p *Parser) isImageFile(u url.URL, network bool) (bool, error) {
 
 // validLogo returns true if the file path in value is a valid logo.
 // It also checks if the file exists.
-func (p *Parser) validLogo(u url.URL, network bool) (bool, error) {
+func (p *Parser) validLogo(ctx context.Context, u url.URL, network bool) (bool, error) {
 	validExt := []string{".svg", ".svgz", ".png", ".jpg", ".jpeg", ".webp", ".avif"}
 	ext := strings.ToLower(filepath.Ext(u.Path))
 
@@ -255,7 +258,7 @@ func (p *Parser) validLogo(u url.URL, network bool) (bool, error) {
 	var content io.Reader
 
 	if u.Scheme == "file" {
-		if exists, err := p.fileExists(u, network); !exists {
+		if exists, err := p.fileExists(ctx, u, network); !exists {
 			return false, err
 		}
 
@@ -276,7 +279,7 @@ func (p *Parser) validLogo(u url.URL, network bool) (bool, error) {
 			return true, nil
 		}
 
-		body, err := p.httpclient.Get(u.String(), getHeaderFromDomain(p.domain, u.String()))
+		body, err := p.httpclient.GetWithContext(ctx, u.String(), getHeaderFromDomain(p.domain, u.String()))
 		if err != nil {
 			return false, fmt.Errorf("downloading %s: %w", netutil.DisplayURL(&u), err)
 		}

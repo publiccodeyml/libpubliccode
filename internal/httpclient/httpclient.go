@@ -94,7 +94,13 @@ func (c *Client) GetWithContext(ctx context.Context, url string, headers map[str
 // the body once the status is known instead of reading it. A reachable
 // resource costs the headers only, whatever its size.
 func (c *Client) Check(url string, headers map[string]string) error {
-	resp, err := c.fetch(context.Background(), url, headers)
+	return c.CheckWithContext(context.Background(), url, headers)
+}
+
+// CheckWithContext is Check with a context. The request and the waits between
+// retries stop when ctx is cancelled or reaches its deadline.
+func (c *Client) CheckWithContext(ctx context.Context, url string, headers map[string]string) error {
+	resp, err := c.fetch(ctx, url, headers)
 	if err != nil {
 		return err
 	}

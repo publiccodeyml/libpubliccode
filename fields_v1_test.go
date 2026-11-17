@@ -65,7 +65,7 @@ func TestValidateFieldsV1Direct(t *testing.T) {
 		},
 	}
 
-	err = validateFieldsV1(v1, p, nil, false, base)
+	err = validateFieldsV1(t.Context(), v1, p, nil, false, base)
 	if err != nil {
 		t.Errorf("unexpected error from validateFieldsV1: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestValidateFieldsV1WithLogoAbsPath(t *testing.T) {
 		},
 	}
 
-	err := validateFieldsV1(v1, p, nil, false, base)
+	err := validateFieldsV1(t.Context(), v1, p, nil, false, base)
 	if err == nil {
 		t.Error("expected error for absolute logo path")
 	}
@@ -109,7 +109,7 @@ func TestValidateFieldsV1WithVideos(t *testing.T) {
 		},
 	}
 
-	err := validateFieldsV1(v1, p, nil, false, base)
+	err := validateFieldsV1(t.Context(), v1, p, nil, false, base)
 	if err == nil {
 		t.Error("expected error for invalid oEmbed video URL")
 	}
@@ -127,7 +127,7 @@ func TestValidateFieldsV1WithScreenshotAbsPath(t *testing.T) {
 		},
 	}
 
-	err := validateFieldsV1(v1, p, nil, false, base)
+	err := validateFieldsV1(t.Context(), v1, p, nil, false, base)
 	if err == nil {
 		t.Error("expected error for absolute path screenshot")
 	}
@@ -146,7 +146,7 @@ func TestValidateFieldsV1WithScreenshotRelative(t *testing.T) {
 	}
 
 	// Should not panic, may produce an error about missing file
-	_ = validateFieldsV1(v1, p, nil, false, base)
+	_ = validateFieldsV1(t.Context(), v1, p, nil, false, base)
 }
 
 func TestValidateFieldsV1WithNetworkChecks(t *testing.T) {
@@ -195,7 +195,7 @@ func TestValidateFieldsV1WithNetworkChecks(t *testing.T) {
 	}
 
 	// network=true, checksNetwork=true
-	err := validateFieldsV1(v1, p, nil, true, base)
+	err := validateFieldsV1(t.Context(), v1, p, nil, true, base)
 	// We expect the "not a valid code repository" error.
 	if err == nil || !strings.Contains(err.Error(), "is not a valid code repository") {
 		t.Fatalf("expected invalid repository error, got %v", err)
@@ -235,7 +235,7 @@ func TestValidateFieldsV1WithUnreachableURLs(t *testing.T) {
 	}
 
 	// network=true, checksNetwork=true
-	err := validateFieldsV1(v1, p, nil, true, base)
+	err := validateFieldsV1(t.Context(), v1, p, nil, true, base)
 	// We expect errors because the URLs return 404.
 	if err == nil {
 		t.Error("expected errors for unreachable URLs")
@@ -262,7 +262,7 @@ func TestValidateFieldsV1WithAPIDocNetworkCheck(t *testing.T) {
 		},
 	}
 
-	err := validateFieldsV1(v1, p, nil, true, base)
+	err := validateFieldsV1(t.Context(), v1, p, nil, true, base)
 	if err == nil {
 		t.Error("expected error for unreachable API documentation URL")
 	}
@@ -293,7 +293,7 @@ func TestValidateFieldsV1WithCountriesDeprecated(t *testing.T) {
 		},
 	}
 
-	err := validateFieldsV1(v1, p, nil, false, base)
+	err := validateFieldsV1(t.Context(), v1, p, nil, false, base)
 	if err == nil {
 		t.Error("expected deprecation warnings for lowercase countries")
 	}
@@ -307,7 +307,7 @@ func TestValidateFieldsV0MonochromeLogoAbsPath(t *testing.T) {
 	v0 := &PublicCodeV0{}
 	v0.MonochromeLogo = &logo
 
-	err := validateFieldsV0(v0, p, nil, false, base)
+	err := validateFieldsV0(t.Context(), v0, p, nil, false, base)
 	var vr ValidationResults
 	ok := errors.As(err, &vr)
 	if !ok {
@@ -335,7 +335,7 @@ func TestValidateFieldsV0AuthorsFileAbsPath(t *testing.T) {
 	v0 := &PublicCodeV0{}
 	v0.Legal.AuthorsFile = &authorsFile
 
-	err := validateFieldsV0(v0, p, nil, false, base)
+	err := validateFieldsV0(t.Context(), v0, p, nil, false, base)
 	var vr ValidationResults
 	ok := errors.As(err, &vr)
 	if !ok {
@@ -364,7 +364,7 @@ func TestValidateFieldsV0ScreenshotsAbsPath(t *testing.T) {
 		},
 	}
 
-	err := validateFieldsV0(v0, p, nil, false, base)
+	err := validateFieldsV0(t.Context(), v0, p, nil, false, base)
 	var vr ValidationResults
 	ok := errors.As(err, &vr)
 	if !ok {
@@ -403,7 +403,7 @@ func TestValidateFieldsV1LogoRelativeExternalChecks(t *testing.T) {
 	}
 
 	// /tmp/logo.svg does not exist, so validLogo should produce an error
-	err := validateFieldsV1(v1, p, nil, false, base)
+	err := validateFieldsV1(t.Context(), v1, p, nil, false, base)
 	if err == nil {
 		t.Error("expected error for missing logo file")
 	}

@@ -1,6 +1,7 @@
 package publiccode
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/url"
@@ -32,14 +33,15 @@ func hasFieldError(results ValidationResults, key string) bool {
 }
 
 type validateFn func(
-	publiccode PublicCode, parser *Parser, results ValidationResults, network bool, baseURL *url.URL,
+	ctx context.Context, publiccode PublicCode, parser *Parser, results ValidationResults, network bool,
+	baseURL *url.URL,
 ) error
 
 // validateFieldsV0 validates publiccode.yml with additional rules not validatable
 // with go-playground/validator
 // It returns any error encountered as ValidationResults.
 func validateFieldsV0( //nolint:maintidx
-	publiccode PublicCode, parser *Parser, results ValidationResults, network bool, baseURL *url.URL,
+	ctx context.Context, publiccode PublicCode, parser *Parser, results ValidationResults, network bool, baseURL *url.URL,
 ) error {
 	publiccodev0, ok := publiccode.(*PublicCodeV0)
 	if !ok {
@@ -53,23 +55,23 @@ func validateFieldsV0( //nolint:maintidx
 	checksNetwork := network && !parser.disableExternalChecks
 
 	if checksNetwork && publiccodev0.URL != nil && !hasFieldError(results, "url") {
-		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev0.URL)); !reachable {
+		if reachable, err := parser.isReachable(ctx, *(*url.URL)(publiccodev0.URL)); !reachable {
 			vr = append(vr, newUnreachableError("url", publiccodev0.URL, err))
 		}
 
-		if !parser.isRepo((*url.URL)(publiccodev0.URL)) {
+		if !parser.isRepo(ctx, (*url.URL)(publiccodev0.URL)) {
 			vr = append(vr, newValidationError("url", "is not a valid code repository"))
 		}
 	}
 
 	if checksNetwork && publiccodev0.LandingURL != nil && !hasFieldError(results, "landingURL") {
-		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev0.LandingURL)); !reachable {
+		if reachable, err := parser.isReachable(ctx, *(*url.URL)(publiccodev0.LandingURL)); !reachable {
 			vr = append(vr, newUnreachableError("landingURL", publiccodev0.LandingURL, err))
 		}
 	}
 
 	if checksNetwork && publiccodev0.Roadmap != nil && !hasFieldError(results, "roadmap") {
-		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev0.Roadmap)); !reachable {
+		if reachable, err := parser.isReachable(ctx, *(*url.URL)(publiccodev0.Roadmap)); !reachable {
 			vr = append(vr, newUnreachableError("roadmap", publiccodev0.Roadmap, err))
 		}
 	}
@@ -78,9 +80,9 @@ func validateFieldsV0( //nolint:maintidx
 		if err := isRepositoryPathOrURL(*publiccodev0.Logo, "logo"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
-			u := parser.resolveFile("logo", *publiccodev0.Logo, baseURL, network, &vr)
+			u := parser.resolveFile(ctx, "logo", *publiccodev0.Logo, baseURL, network, &vr)
 			if u != nil {
-				validLogo, err := parser.validLogo(*u, network)
+				validLogo, err := parser.validLogo(ctx, *u, network)
 				if !validLogo {
 					vr = append(vr, newValidationError("logo", err.Error()).withCause(err))
 				}
@@ -97,9 +99,9 @@ func validateFieldsV0( //nolint:maintidx
 		if err := isRepositoryPathOrURL(*publiccodev0.MonochromeLogo, "monochromeLogo"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
-			u := parser.resolveFile("monochromeLogo", *publiccodev0.MonochromeLogo, baseURL, network, &vr)
+			u := parser.resolveFile(ctx, "monochromeLogo", *publiccodev0.MonochromeLogo, baseURL, network, &vr)
 			if u != nil {
-				validLogo, err := parser.validLogo(*u, network)
+				validLogo, err := parser.validLogo(ctx, *u, network)
 				if !validLogo {
 					vr = append(vr, newValidationError("monochromeLogo", err.Error()).withCause(err))
 				}
@@ -175,9 +177,9 @@ func validateFieldsV0( //nolint:maintidx
 		if err := isRepositoryPathOrURL(*publiccodev0.Legal.AuthorsFile, "legal.authorsFile"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
-			u := parser.resolveFile("legal.authorsFile", *publiccodev0.Legal.AuthorsFile, baseURL, network, &vr)
+			u := parser.resolveFile(ctx, "legal.authorsFile", *publiccodev0.Legal.AuthorsFile, baseURL, network, &vr)
 			if u != nil {
-				exists, err := parser.fileExists(*u, network)
+				exists, err := parser.fileExists(ctx, *u, network)
 				if !exists {
 					vr = append(vr, newValidationErrorf(
 						"legal.authorsFile", "'%s' does not exist: %s", urlutil.DisplayURL(u), err.Error(),
@@ -231,7 +233,7 @@ func validateFieldsV0( //nolint:maintidx
 		}
 
 		if checksNetwork && desc.Documentation != nil && !hasFieldError(results, "description."+lang+".documentation") {
-			if reachable, err := parser.isReachable(*(*url.URL)(desc.Documentation)); !reachable {
+			if reachable, err := parser.isReachable(ctx, *(*url.URL)(desc.Documentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.documentation", lang), desc.Documentation, err,
 				))
@@ -239,7 +241,7 @@ func validateFieldsV0( //nolint:maintidx
 		}
 
 		if checksNetwork && desc.APIDocumentation != nil && !hasFieldError(results, "description."+lang+".apiDocumentation") {
-			if reachable, err := parser.isReachable(*(*url.URL)(desc.APIDocumentation)); !reachable {
+			if reachable, err := parser.isReachable(ctx, *(*url.URL)(desc.APIDocumentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.apiDocumentation", lang), desc.APIDocumentation, err,
 				))
@@ -251,9 +253,9 @@ func validateFieldsV0( //nolint:maintidx
 			if err := isRepositoryPathOrURL(v, keyName); err != nil {
 				vr = append(vr, err)
 			} else if !parser.disableExternalChecks {
-				u := parser.resolveFile(keyName, v, baseURL, network, &vr)
+				u := parser.resolveFile(ctx, keyName, v, baseURL, network, &vr)
 				if u != nil {
-					isImage, err := parser.isImageFile(*u, network)
+					isImage, err := parser.isImageFile(ctx, *u, network)
 					if !isImage {
 						vr = append(vr, newNotImageError(keyName, v, err))
 					}
@@ -376,7 +378,7 @@ func validateFieldsV0( //nolint:maintidx
 // with go-playground/validator
 // It returns any error encountered as ValidationResults.
 func validateFieldsV1(
-	publiccode PublicCode, parser *Parser, results ValidationResults, network bool, baseURL *url.URL,
+	ctx context.Context, publiccode PublicCode, parser *Parser, results ValidationResults, network bool, baseURL *url.URL,
 ) error {
 	publiccodev1, ok := publiccode.(*PublicCodeV1)
 	if !ok {
@@ -390,23 +392,23 @@ func validateFieldsV1(
 	checksNetwork := network && !parser.disableExternalChecks
 
 	if checksNetwork && publiccodev1.URL != nil && !hasFieldError(results, "url") {
-		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev1.URL)); !reachable {
+		if reachable, err := parser.isReachable(ctx, *(*url.URL)(publiccodev1.URL)); !reachable {
 			vr = append(vr, newUnreachableError("url", publiccodev1.URL, err))
 		}
 
-		if !parser.isRepo((*url.URL)(publiccodev1.URL)) {
+		if !parser.isRepo(ctx, (*url.URL)(publiccodev1.URL)) {
 			vr = append(vr, newValidationError("url", "is not a valid code repository"))
 		}
 	}
 
 	if checksNetwork && publiccodev1.LandingURL != nil && !hasFieldError(results, "landingURL") {
-		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev1.LandingURL)); !reachable {
+		if reachable, err := parser.isReachable(ctx, *(*url.URL)(publiccodev1.LandingURL)); !reachable {
 			vr = append(vr, newUnreachableError("landingURL", publiccodev1.LandingURL, err))
 		}
 	}
 
 	if checksNetwork && publiccodev1.Roadmap != nil && !hasFieldError(results, "roadmap") {
-		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev1.Roadmap)); !reachable {
+		if reachable, err := parser.isReachable(ctx, *(*url.URL)(publiccodev1.Roadmap)); !reachable {
 			vr = append(vr, newUnreachableError("roadmap", publiccodev1.Roadmap, err))
 		}
 	}
@@ -415,9 +417,9 @@ func validateFieldsV1(
 		if _, err := isRelativePathOrURL(*publiccodev1.Logo, "logo"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
-			u := parser.resolveFile("logo", *publiccodev1.Logo, baseURL, network, &vr)
+			u := parser.resolveFile(ctx, "logo", *publiccodev1.Logo, baseURL, network, &vr)
 			if u != nil {
-				validLogo, err := parser.validLogo(*u, network)
+				validLogo, err := parser.validLogo(ctx, *u, network)
 				if !validLogo {
 					vr = append(vr, newValidationError("logo", err.Error()).withCause(err))
 				}
@@ -454,7 +456,7 @@ func validateFieldsV1(
 
 	for lang, desc := range publiccodev1.Description {
 		if checksNetwork && desc.Documentation != nil && !hasFieldError(results, "description."+lang+".documentation") {
-			if reachable, err := parser.isReachable(*(*url.URL)(desc.Documentation)); !reachable {
+			if reachable, err := parser.isReachable(ctx, *(*url.URL)(desc.Documentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.documentation", lang), desc.Documentation, err,
 				))
@@ -462,7 +464,7 @@ func validateFieldsV1(
 		}
 
 		if checksNetwork && desc.APIDocumentation != nil && !hasFieldError(results, "description."+lang+".apiDocumentation") {
-			if reachable, err := parser.isReachable(*(*url.URL)(desc.APIDocumentation)); !reachable {
+			if reachable, err := parser.isReachable(ctx, *(*url.URL)(desc.APIDocumentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.apiDocumentation", lang), desc.APIDocumentation, err,
 				))
@@ -474,9 +476,9 @@ func validateFieldsV1(
 			if _, err := isRelativePathOrURL(v, keyName); err != nil {
 				vr = append(vr, err)
 			} else if !parser.disableExternalChecks {
-				u := parser.resolveFile(keyName, v, baseURL, network, &vr)
+				u := parser.resolveFile(ctx, keyName, v, baseURL, network, &vr)
 				if u != nil {
-					isImage, err := parser.isImageFile(*u, network)
+					isImage, err := parser.isImageFile(ctx, *u, network)
 					if !isImage {
 						vr = append(vr, newNotImageError(keyName, v, err))
 					}

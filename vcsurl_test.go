@@ -31,16 +31,20 @@ func TestParserNetworkPolicyIsolation(t *testing.T) {
 	}
 	base := &url.URL{Scheme: "file", Path: t.TempDir()}
 	for _, validate := range []func() error{
-		func() error { return validateFieldsV0(&PublicCodeV0{URL: (*URL)(u)}, strict, nil, true, base) },
-		func() error { return validateFieldsV1(&PublicCodeV1{URL: (*URL)(u)}, strict, nil, true, base) },
+		func() error {
+			return validateFieldsV0(t.Context(), &PublicCodeV0{URL: (*URL)(u)}, strict, nil, true, base)
+		},
+		func() error {
+			return validateFieldsV1(t.Context(), &PublicCodeV1{URL: (*URL)(u)}, strict, nil, true, base)
+		},
 	} {
 		err := validate()
 		if err == nil || !strings.Contains(err.Error(), "is not a valid code repository") {
 			t.Fatalf("expected repository rejection, got %v", err)
 		}
 	}
-	_, _ = strict.getRawRoot(u)
-	_ = strict.toAbsoluteURL(srv.URL+"/org/repo/blob/main/logo.svg", base, true)
+	_, _ = strict.getRawRoot(t.Context(), u)
+	_ = strict.toAbsoluteURL(t.Context(), srv.URL+"/org/repo/blob/main/logo.svg", base, true)
 	if got := requests.Load(); got != 0 {
 		t.Fatalf("strict parser sent %d private requests", got)
 	}
@@ -50,7 +54,7 @@ func TestParserNetworkPolicyIsolation(t *testing.T) {
 	if _, err := NewParser(ParserConfig{}); err != nil {
 		t.Fatal(err)
 	}
-	if !permissive.isRepo(u) {
+	if !permissive.isRepo(t.Context(), u) {
 		t.Fatal("permissive parser rejected local repository")
 	}
 	if requests.Load() == 0 {
@@ -85,11 +89,11 @@ func TestConcurrentParserNetworkPolicies(t *testing.T) {
 
 					return
 				}
-				if got := p.isRepo(u); got != allow {
+				if got := p.isRepo(t.Context(), u); got != allow {
 					t.Errorf("isRepo = %v, allow private = %v", got, allow)
 				}
-				_, _ = p.getRawRoot(u)
-				_ = p.getRawFile(u)
+				_, _ = p.getRawRoot(t.Context(), u)
+				_ = p.getRawFile(t.Context(), u)
 			}
 		})
 	}
@@ -133,7 +137,7 @@ func TestGetRawRootTrimsRepositoryURL(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		root, err := p.getRawRoot(u)
+		root, err := p.getRawRoot(t.Context(), u)
 		if err != nil {
 			t.Errorf("getRawRoot(%s): %v", tt.url, err)
 

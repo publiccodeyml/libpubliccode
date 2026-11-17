@@ -77,7 +77,7 @@ func TestUserAgentIsSentOnEveryRequestPath(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if _, err = p.isReachable(*u); err != nil {
+			if _, err = p.isReachable(t.Context(), *u); err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
 

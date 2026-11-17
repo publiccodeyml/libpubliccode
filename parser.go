@@ -185,7 +185,18 @@ func NewDefaultParser() (*Parser, error) {
 // The returned [PublicCode] may be nil if parsing fails before decoding.
 // A non-nil PublicCode does not imply that validation succeeded.
 func (p *Parser) ParseStream(in io.Reader) (PublicCode, error) {
-	return p.parseStream(in, nil, "")
+	return p.ParseStreamWithContext(context.Background(), in)
+}
+
+// ParseStreamWithContext is [Parser.ParseStream] with a context. The external
+// checks stop when ctx is cancelled or reaches its deadline, including the
+// waits between retries when a host rate limits the requests.
+//
+// When ctx ends before the parser returns, the results can hold checks that
+// were cut short, so it returns a nil [PublicCode] and an error wrapping
+// ctx.Err() instead of [ValidationResults].
+func (p *Parser) ParseStreamWithContext(ctx context.Context, in io.Reader) (PublicCode, error) {
+	return p.parseStream(ctx, in, nil, "")
 }
 
 // Parse reads and validates a publiccode.yml file from a local path or an HTTP(S) URL.
@@ -203,6 +214,16 @@ func (p *Parser) ParseStream(in io.Reader) (PublicCode, error) {
 // A non-nil PublicCode does not imply that validation succeeded. Errors opening
 // or fetching the file return a nil PublicCode and an error outside ValidationResults.
 func (p *Parser) Parse(uri string) (PublicCode, error) {
+	return p.ParseWithContext(context.Background(), uri)
+}
+
+// ParseWithContext is [Parser.Parse] with a context. The context stops the
+// fetch of a remote file and the external checks, including the waits
+// between retries when a host rate limits the requests.
+//
+// When ctx ends before the parser returns, it returns a nil [PublicCode] and
+// an error wrapping ctx.Err(), as [Parser.ParseStreamWithContext] does.
+func (p *Parser) ParseWithContext(ctx context.Context, uri string) (PublicCode, error) {
 	var stream io.ReadCloser
 
 	fileURL, err := toURL(uri)
@@ -216,7 +237,7 @@ func (p *Parser) Parse(uri string) (PublicCode, error) {
 			return nil, fmt.Errorf("can't open file '%s': %w", fileURL.Path, err)
 		}
 	} else {
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, uri, nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
 		if err != nil {
 			return nil, fmt.Errorf("can't build GET request for '%s': %w", uri, err)
 		}
@@ -239,11 +260,17 @@ func (p *Parser) Parse(uri string) (PublicCode, error) {
 
 	defer stream.Close()
 
-	return p.parseStream(stream, fileURL, diagnosticFileName(uri, fileURL))
+	return p.parseStream(ctx, stream, fileURL, diagnosticFileName(uri, fileURL))
 }
 
-func (p *Parser) parseStream(in io.Reader, fileURL *url.URL, fileName string) (PublicCode, error) {
-	publiccode, err := p.parseAndValidate(in, fileURL)
+func (p *Parser) parseStream(ctx context.Context, in io.Reader, fileURL *url.URL, fileName string) (PublicCode, error) {
+	publiccode, err := p.parseAndValidate(ctx, in, fileURL)
+
+	// A check stopped by ctx reports a reachability error that says nothing
+	// about the file, so none of the results can be trusted.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, fmt.Errorf("validation stopped: %w", ctxErr)
+	}
 
 	if results, ok := errors.AsType[ValidationResults](err); ok {
 		setFileName(results, fileName)
@@ -297,7 +324,9 @@ func setFileName(results ValidationResults, name string) {
 	}
 }
 
-func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, error) { //nolint:maintidx
+func (p *Parser) parseAndValidate( //nolint:maintidx
+	ctx context.Context, in io.Reader, fileURL *url.URL,
+) (PublicCode, error) {
 	b, err := io.ReadAll(in)
 	if err != nil {
 		return nil, ValidationResults{newValidationErrorf("", "Can't read the stream: %v", err)}
@@ -528,7 +557,7 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 	rawRootUnknown := false
 
 	if currentBaseURL == nil && !p.disableNetwork && publiccode.Url() != nil {
-		rawRoot, err := p.getRawRoot((*url.URL)(publiccode.Url()))
+		rawRoot, err := p.getRawRoot(ctx, (*url.URL)(publiccode.Url()))
 		if err != nil {
 			rawRootUnknown = true
 		} else {
@@ -548,7 +577,7 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 		currentBaseURL = &url.URL{Scheme: "file", Path: cwd}
 	}
 
-	if err = validateFields(publiccode, p, ve, !p.disableNetwork, currentBaseURL); err != nil {
+	if err = validateFields(ctx, publiccode, p, ve, !p.disableNetwork, currentBaseURL); err != nil {
 		if vr, ok := errors.AsType[ValidationResults](err); ok {
 			fieldResults := make(ValidationResults, 0, len(vr))
 

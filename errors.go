@@ -27,7 +27,12 @@ var (
 	ErrTimeout = errors.New("timed out")
 )
 
-// ParseError is generic parse error.
+// ParseError is a generic parse error.
+//
+// Deprecated: the parser does not return ParseError. Validation failures and
+// failures reading the input stream are reported as [ValidationError] values
+// in [ValidationResults]. [Parser.Parse] returns other errors only when it
+// can't open or fetch the file.
 type ParseError struct {
 	Reason string
 }

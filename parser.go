@@ -348,16 +348,16 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 		}
 
 		if se, ok := errors.AsType[*yaml.SyntaxError](err); ok {
-			line := 0
-			if tok := se.GetToken(); tok != nil {
-				line = tok.Position.Line
+			line, column := 0, 0
+			if tok := se.GetToken(); tok != nil && tok.Position != nil {
+				line, column = tok.Position.Line, tok.Position.Column
 			}
 
 			return nil, ValidationResults{ValidationError{
 				Key:         "",
 				Description: se.GetMessage(),
 				Line:        line,
-				Column:      1,
+				Column:      column,
 			}}
 		}
 
@@ -726,6 +726,10 @@ func findKeyPos(node ast.Node, parts []string) (int, int) {
 
 				if len(parts) == 1 {
 					tok := elem.GetToken()
+					if mapping, ok := elem.(*ast.MappingNode); ok && !mapping.IsFlowStyle && len(mapping.Values) > 0 {
+						tok = mapping.Values[0].Key.GetToken()
+					}
+
 					if tok != nil {
 						return tok.Position.Line, tok.Position.Column
 					}
@@ -877,7 +881,7 @@ func decode[T any](publiccode *T, file *ast.File) (ve ValidationResults) {
 			Key:         key.path,
 			Description: fmt.Sprintf("unknown field %q", key.name),
 			Line:        key.token.Position.Line,
-			Column:      1,
+			Column:      key.token.Position.Column,
 		})
 	}
 
@@ -898,30 +902,38 @@ func decode[T any](publiccode *T, file *ast.File) (ve ValidationResults) {
 			break
 		}
 
-		line := 0
-		if unknownErr.Token != nil {
-			line = unknownErr.Token.Position.Line
+		line, column := 0, 0
+		if tok := unknownErr.Token; tok != nil && tok.Position != nil {
+			line, column = tok.Position.Line, tok.Position.Column
 		}
 
 		key := findKeyAtLine(file.Docs[0].Body, line, "")
+		if keyLine, keyColumn := getPositionInFile(key, file); key != "" && keyLine != 0 {
+			line, column = keyLine, keyColumn
+		}
+
 		ve = append(ve, ValidationError{
 			Key:         key,
 			Description: unknownErr.Message,
 			Line:        line,
-			Column:      1,
+			Column:      column,
 		})
 	case errors.As(err, &yamlErr):
-		line := 0
-		if tok := yamlErr.GetToken(); tok != nil {
-			line = tok.Position.Line
+		line, column := 0, 0
+		if tok := yamlErr.GetToken(); tok != nil && tok.Position != nil {
+			line, column = tok.Position.Line, tok.Position.Column
 		}
 
 		key := findKeyAtLine(file.Docs[0].Body, line, "")
+		if keyLine, keyColumn := getPositionInFile(key, file); key != "" && keyLine != 0 {
+			line, column = keyLine, keyColumn
+		}
+
 		ve = append(ve, ValidationError{
 			Key:         key,
 			Description: "wrong type for this field",
 			Line:        line,
-			Column:      1,
+			Column:      column,
 		})
 	default:
 		ve = append(ve, newValidationError("", err.Error()))

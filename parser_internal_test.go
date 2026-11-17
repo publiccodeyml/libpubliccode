@@ -85,8 +85,8 @@ func TestDecodeReportsEveryUnknownKey(t *testing.T) {
 legal: {license: MIT, b: 1, a: 2}
 `,
 			want: ValidationResults{
-				ValidationError{File: "", Key: "legal.b", Description: `unknown field "b"`, Line: 2, Column: 1},
-				ValidationError{File: "", Key: "legal.a", Description: `unknown field "a"`, Line: 2, Column: 1},
+				ValidationError{File: "", Key: "legal.b", Description: `unknown field "b"`, Line: 2, Column: 23},
+				ValidationError{File: "", Key: "legal.a", Description: `unknown field "a"`, Line: 2, Column: 29},
 			},
 		},
 		"key of an anchor used twice": {
@@ -96,7 +96,7 @@ fundedBy:
   - *org
 `,
 			want: ValidationResults{
-				ValidationError{File: "", Key: "fundedBy[0].foo", Description: `unknown field "foo"`, Line: 3, Column: 1},
+				ValidationError{File: "", Key: "fundedBy[0].foo", Description: `unknown field "foo"`, Line: 3, Column: 32},
 			},
 		},
 		"key brought in by a merge key": {
@@ -108,8 +108,8 @@ maintenance:
 `,
 			want: ValidationResults{
 				ValidationError{File: "", Key: "x", Description: `unknown field "x"`, Line: 2, Column: 1},
-				ValidationError{File: "", Key: "maintenance.bar", Description: `unknown field "bar"`, Line: 2, Column: 1},
-				ValidationError{File: "", Key: "maintenance.baz", Description: `unknown field "baz"`, Line: 5, Column: 1},
+				ValidationError{File: "", Key: "maintenance.bar", Description: `unknown field "bar"`, Line: 2, Column: 27},
+				ValidationError{File: "", Key: "maintenance.baz", Description: `unknown field "baz"`, Line: 5, Column: 3},
 			},
 		},
 		"anchor holding an alias of itself": {
@@ -127,7 +127,7 @@ foo: 1
 maintenance: &x {type: internal, foo: 1, <<: *x}
 `,
 			want: ValidationResults{
-				ValidationError{File: "", Key: "maintenance.foo", Description: `unknown field "foo"`, Line: 2, Column: 1},
+				ValidationError{File: "", Key: "maintenance.foo", Description: `unknown field "foo"`, Line: 2, Column: 34},
 				newValidationError("", "cannot find anchor by alias name x"),
 			},
 		},
@@ -155,7 +155,7 @@ maintenance: &x {type: internal, foo: 1, <<: *x}
 				ValidationError{File: "", Key: "!!int 6", Description: `unknown field "!!int 6"`, Line: 7, Column: 1},
 				ValidationError{File: "", Key: "x", Description: `unknown field "x"`, Line: 8, Column: 1},
 				ValidationError{File: "", Key: "7", Description: `unknown field "7"`, Line: 9, Column: 1},
-				ValidationError{File: "", Key: "legal.null", Description: `unknown field "null"`, Line: 11, Column: 1},
+				ValidationError{File: "", Key: "legal.null", Description: `unknown field "null"`, Line: 11, Column: 3},
 			},
 		},
 		"explicit and block scalar keys": {
@@ -178,7 +178,7 @@ maintenance: &x {type: internal, foo: 1, <<: *x}
 				ValidationError{File: "", Key: "!!int applicationSuite", Description: `unknown field "!!int applicationSuite"`, Line: 3, Column: 1},
 				ValidationError{File: "", Key: "!!null roadmap", Description: `unknown field "!!null roadmap"`, Line: 4, Column: 1},
 				ValidationError{File: "", Key: "!!bool landingURL", Description: `unknown field "!!bool landingURL"`, Line: 5, Column: 1},
-				ValidationError{File: "", Key: "legal.!!float license", Description: `unknown field "!!float license"`, Line: 7, Column: 1},
+				ValidationError{File: "", Key: "legal.!!float license", Description: `unknown field "!!float license"`, Line: 7, Column: 3},
 			},
 		},
 		"key next to a wrong type": {
@@ -264,7 +264,7 @@ description:
   en-US: {localisedName: US, <<: [*d]}
 `,
 			want: ValidationResults{
-				ValidationError{File: "", Key: "description.en-US", Description: "wrong type for this field", Line: 4, Column: 1},
+				ValidationError{File: "", Key: "description.en-US", Description: "wrong type for this field", Line: 4, Column: 3},
 				ValidationError{File: "", Key: "description.en-US.localisedName", Description: `set before a "<<" merge key that sets it too, write "<<" first`, Line: 4, Column: 1},
 			},
 		},

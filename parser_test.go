@@ -2,6 +2,7 @@ package publiccode
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -52,6 +53,51 @@ func TestExport(t *testing.T) {
 
 	if !bytes.Equal(yaml1, yaml2) {
 		t.Errorf("Exported YAML files do not match; roundtrip is not lossless")
+	}
+}
+
+// Test that the export leaves out keys the source manifest does not set.
+func TestExportOmitsUnsetFields(t *testing.T) {
+	parser, err := NewParser(ParserConfig{DisableNetwork: true})
+	if err != nil {
+		t.Fatalf("Can't create Parser: %v", err)
+	}
+
+	// IT.conforme.gdpr is deprecated, so the parser returns warnings.
+	publiccode, err := parser.Parse("testdata/v0/valid_with_warnings/no-network/it_conforme_without_optional_fields.yml")
+
+	if results, ok := errors.AsType[ValidationResults](err); ok {
+		for _, result := range results {
+			if _, ok := errors.AsType[ValidationWarning](result); !ok {
+				t.Fatalf("Failed to parse manifest: %v", err)
+			}
+		}
+	} else if err != nil {
+		t.Fatalf("Failed to parse manifest: %v", err)
+	}
+
+	exportedYAML, err := publiccode.ToYAML()
+	if err != nil {
+		t.Fatalf("Failed to export YAML: %v", err)
+	}
+
+	exportedJSON, err := json.Marshal(publiccode)
+	if err != nil {
+		t.Fatalf("Failed to export JSON: %v", err)
+	}
+
+	for _, key := range []string{"releaseDate", "countryExtensionVersion", "piattaforme"} {
+		if bytes.Contains(exportedYAML, []byte(key)) {
+			t.Errorf("Exported YAML contains %q:\n%s", key, exportedYAML)
+		}
+
+		if bytes.Contains(exportedJSON, []byte(`"`+key+`"`)) {
+			t.Errorf("Exported JSON contains %q: %s", key, exportedJSON)
+		}
+	}
+
+	if !bytes.Contains(exportedYAML, []byte("gdpr: true")) {
+		t.Errorf("Exported YAML lost IT.conforme.gdpr:\n%s", exportedYAML)
 	}
 }
 

@@ -18,7 +18,7 @@ type PublicCodeV0 struct {
 
 	IsBasedOn       UrlOrUrlArray `json:"isBasedOn,omitempty"       validate:"omitempty,dive,url_url" yaml:"isBasedOn,omitempty"`
 	SoftwareVersion string        `json:"softwareVersion,omitempty" yaml:"softwareVersion,omitempty"`
-	ReleaseDate     *string       `json:"releaseDate"               validate:"omitnil,date"           yaml:"releaseDate"`
+	ReleaseDate     *string       `json:"releaseDate,omitempty"     validate:"omitnil,date"           yaml:"releaseDate,omitempty"`
 	Logo            *string       `json:"logo,omitempty"            yaml:"logo,omitempty"`
 	MonochromeLogo  *string       `json:"monochromeLogo,omitempty"  yaml:"monochromeLogo,omitempty"`
 
@@ -140,7 +140,7 @@ type SupportV0 struct {
 // countries, such as declaring compliance with local laws or regulations.
 
 type ITSectionV0 struct {
-	CountryExtensionVersion *string `json:"countryExtensionVersion" validate:"omitnil,oneof=0.2 1.0" yaml:"countryExtensionVersion"`
+	CountryExtensionVersion *string `json:"countryExtensionVersion,omitempty" validate:"omitnil,oneof=0.2 1.0" yaml:"countryExtensionVersion,omitempty"`
 
 	Conforme *struct {
 		LineeGuidaDesign        *bool `json:"lineeGuidaDesign,omitempty"        yaml:"lineeGuidaDesign,omitempty"`
@@ -159,7 +159,7 @@ type ITSectionV0 struct {
 		CIE    bool `json:"cie"    yaml:"cie"`
 		ANPR   bool `json:"anpr"   yaml:"anpr"`
 		Io     bool `json:"io"     yaml:"io"`
-	} `json:"piattaforme" yaml:"piattaforme"`
+	} `json:"piattaforme,omitzero" yaml:"piattaforme,omitempty"`
 }
 
 func (p PublicCodeV0) Version() uint {

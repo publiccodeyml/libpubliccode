@@ -26,6 +26,10 @@ func TestValidWithWarningTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationWarning{Key: "legal.license", Description: "'GPL-2.0' is a DEPRECATED SPDX license identifier. Use 'GPL-2.0-only' or 'GPL-2.0-or-later' instead", Line: 39, Column: 3},
 			ValidationWarning{Key: "legal.license", Description: "'eCos-2.0' is a DEPRECATED SPDX license identifier. Use its replacement from https://spdx.org/licenses instead", Line: 39, Column: 3},
 		},
+		"it_conforme_without_optional_fields.yml": ValidationResults{
+			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 52, Column: 1},
+			ValidationWarning{Key: "IT.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 54, Column: 5},
+		},
 	}
 
 	dir := "testdata/v0/valid_with_warnings/no-network/"

@@ -18,7 +18,7 @@ type PublicCodeV1 struct {
 
 	IsBasedOn       UrlOrUrlArray `json:"isBasedOn,omitempty"       validate:"omitempty,dive,url_url" yaml:"isBasedOn,omitempty"`
 	SoftwareVersion string        `json:"softwareVersion,omitempty" yaml:"softwareVersion,omitempty"`
-	ReleaseDate     *string       `json:"releaseDate"               validate:"omitnil,date"           yaml:"releaseDate"`
+	ReleaseDate     *string       `json:"releaseDate,omitempty"     validate:"omitnil,date"           yaml:"releaseDate,omitempty"`
 	Logo            *string       `json:"logo,omitempty"            yaml:"logo,omitempty"`
 
 	Organisation *OrganisationV1 `json:"organisation,omitempty" yaml:"organisation,omitempty"`

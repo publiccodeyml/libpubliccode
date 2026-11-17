@@ -105,8 +105,11 @@ func TestURLUnmarshalYAMLBadURLString(t *testing.T) {
 
 		return nil
 	})
-	if err == nil {
-		t.Error("expected error from url.Parse for malformed URL string")
+	if err != nil {
+		t.Fatalf("unexpected decode error: %v", err)
+	}
+	if got := u.String(); got != "://missing-scheme" {
+		t.Errorf("malformed scalar changed: %q", got)
 	}
 }
 

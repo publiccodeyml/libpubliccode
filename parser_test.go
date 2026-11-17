@@ -423,3 +423,20 @@ func TestDiagnosticFileName(t *testing.T) {
 		}
 	}
 }
+
+func TestMalformedURLsSkipNetworkChecks(t *testing.T) {
+	var results [2]error
+
+	for i, disableNetwork := range []bool{true, false} {
+		parser, err := NewParser(ParserConfig{DisableNetwork: disableNetwork})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		_, results[i] = parser.Parse("testdata/v0/invalid/no-network/urls_malformed.yml")
+	}
+
+	if results[0] == nil || !reflect.DeepEqual(results[0], results[1]) {
+		t.Fatalf("network checks changed malformed URL diagnostics: offline %v, online %v", results[0], results[1])
+	}
+}

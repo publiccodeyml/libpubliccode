@@ -548,7 +548,7 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 		currentBaseURL = &url.URL{Scheme: "file", Path: cwd}
 	}
 
-	if err = validateFields(publiccode, p, !p.disableNetwork, currentBaseURL); err != nil {
+	if err = validateFields(publiccode, p, ve, !p.disableNetwork, currentBaseURL); err != nil {
 		if vr, ok := errors.AsType[ValidationResults](err); ok {
 			fieldResults := make(ValidationResults, 0, len(vr))
 

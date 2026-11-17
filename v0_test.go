@@ -71,6 +71,16 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 118, Column: 1},
 		},
 
+		// url, landingURL, isBasedOn and roadmap
+		"urls_malformed.yml": ValidationResults{
+			ValidationError{File: "", Key: "url", Description: "url must be a valid URL", Line: 4, Column: 1},
+			ValidationError{Key: "description[en-GB].documentation", Description: "documentation must be an HTTP URL", Line: 35, Column: 5},
+			ValidationError{Key: "description[en-GB].apiDocumentation", Description: "apiDocumentation must be an HTTP URL", Line: 36, Column: 5},
+			ValidationError{File: "", Key: "landingURL", Description: "landingURL must be an HTTP URL", Line: 53, Column: 1},
+			ValidationError{File: "", Key: "isBasedOn[1]", Description: "isBasedOn[1] must be a valid URL", Line: 56, Column: 5},
+			ValidationError{File: "", Key: "roadmap", Description: "roadmap must be an HTTP URL", Line: 57, Column: 1},
+		},
+
 		// monochromeLogo
 		"monochromeLogo_invalid_png.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 18, Column: 1},
@@ -155,7 +165,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"url_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "url", Description: "url must be a valid URL", Line: 6, Column: 1},
-			ValidationError{File: "", Key: "url", Description: "'foobar' not reachable: missing URL scheme", Line: 6, Column: 1},
+		},
+		"url_unsupported_scheme.yml": ValidationResults{
+			ValidationError{File: "", Key: "url", Description: "'ftp://example.org/repo' not reachable: unsupported protocol scheme \"ftp\"", Line: 6, Column: 1},
 			ValidationError{File: "", Key: "url", Description: "is not a valid code repository", Line: 6, Column: 1},
 		},
 

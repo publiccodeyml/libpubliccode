@@ -2,7 +2,6 @@ package publiccode
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/url"
 )
 
@@ -17,7 +16,11 @@ func (u *URL) UnmarshalYAML(unmarshal func(any) error) error {
 
 	urlp, err := url.Parse(s)
 	if err != nil {
-		return fmt.Errorf("parsing URL %q: %w", s, err)
+		// Keep the original scalar for field validation. Returning a decode error
+		// loses its key and leaves required URL fields unset.
+		*u = URL{Opaque: s}
+
+		return nil //nolint:nilerr // malformed scalars are reported by field validation
 	}
 
 	*u = URL(*urlp)

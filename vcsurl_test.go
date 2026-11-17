@@ -31,8 +31,8 @@ func TestParserNetworkPolicyIsolation(t *testing.T) {
 	}
 	base := &url.URL{Scheme: "file", Path: t.TempDir()}
 	for _, validate := range []func() error{
-		func() error { return validateFieldsV0(&PublicCodeV0{URL: (*URL)(u)}, strict, true, base) },
-		func() error { return validateFieldsV1(&PublicCodeV1{URL: (*URL)(u)}, strict, true, base) },
+		func() error { return validateFieldsV0(&PublicCodeV0{URL: (*URL)(u)}, strict, nil, true, base) },
+		func() error { return validateFieldsV1(&PublicCodeV1{URL: (*URL)(u)}, strict, nil, true, base) },
 	} {
 		err := validate()
 		if err == nil || !strings.Contains(err.Error(), "is not a valid code repository") {

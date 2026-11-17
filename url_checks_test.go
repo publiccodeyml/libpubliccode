@@ -126,7 +126,7 @@ func TestValidateFieldsV1ChecksEachURLOnce(t *testing.T) {
 				}
 			}
 
-			err = validateFieldsV1(v1, p, true, &url.URL{Scheme: "file", Path: "/tmp"})
+			err = validateFieldsV1(v1, p, nil, true, &url.URL{Scheme: "file", Path: "/tmp"})
 
 			checkOneRequestPerURL(t, requests, status, err)
 		})

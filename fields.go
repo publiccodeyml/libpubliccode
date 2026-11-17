@@ -1,6 +1,7 @@
 package publiccode
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"path"
@@ -13,19 +14,33 @@ import (
 // RFC 3986 scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ).
 var urlSchemeRegexp = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):`)
 
-// isHTTPURL runs the same check as the url_http_url struct tag. The
-// reachability checks skip a value that tag already rejected, so one mistake
-// gets one error and no request goes out for it.
-func isHTTPURL(u *URL) bool {
-	return sharedValidate.Var(u.String(), "http_url") == nil
+// hasFieldError reports whether structural validation already rejected key.
+func hasFieldError(results ValidationResults, key string) bool {
+	for _, result := range results {
+		if err, ok := errors.AsType[ValidationError](result); ok {
+			// Map keys such as en-GB remain in brackets in structural errors.
+			field := strings.ReplaceAll(strings.ReplaceAll(err.Key, "[", "."), "]", "")
+			if field != key {
+				continue
+			}
+
+			return true
+		}
+	}
+
+	return false
 }
 
-type validateFn func(publiccode PublicCode, parser *Parser, network bool, baseURL *url.URL) error
+type validateFn func(
+	publiccode PublicCode, parser *Parser, results ValidationResults, network bool, baseURL *url.URL,
+) error
 
 // validateFieldsV0 validates publiccode.yml with additional rules not validatable
 // with go-playground/validator
 // It returns any error encountered as ValidationResults.
-func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseURL *url.URL) error { //nolint:maintidx
+func validateFieldsV0( //nolint:maintidx
+	publiccode PublicCode, parser *Parser, results ValidationResults, network bool, baseURL *url.URL,
+) error {
 	publiccodev0, ok := publiccode.(*PublicCodeV0)
 	if !ok {
 		return fmt.Errorf("internal: expected *PublicCodeV0, got %T", publiccode) //nolint:err113 // dynamic type name
@@ -37,7 +52,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 
 	checksNetwork := network && !parser.disableExternalChecks
 
-	if checksNetwork && publiccodev0.URL != nil {
+	if checksNetwork && publiccodev0.URL != nil && !hasFieldError(results, "url") {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev0.URL)); !reachable {
 			vr = append(vr, newUnreachableError("url", publiccodev0.URL, err))
 		}
@@ -47,13 +62,13 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		}
 	}
 
-	if checksNetwork && publiccodev0.LandingURL != nil && isHTTPURL(publiccodev0.LandingURL) {
+	if checksNetwork && publiccodev0.LandingURL != nil && !hasFieldError(results, "landingURL") {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev0.LandingURL)); !reachable {
 			vr = append(vr, newUnreachableError("landingURL", publiccodev0.LandingURL, err))
 		}
 	}
 
-	if checksNetwork && publiccodev0.Roadmap != nil && isHTTPURL(publiccodev0.Roadmap) {
+	if checksNetwork && publiccodev0.Roadmap != nil && !hasFieldError(results, "roadmap") {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev0.Roadmap)); !reachable {
 			vr = append(vr, newUnreachableError("roadmap", publiccodev0.Roadmap, err))
 		}
@@ -215,7 +230,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 			))
 		}
 
-		if checksNetwork && desc.Documentation != nil && isHTTPURL(desc.Documentation) {
+		if checksNetwork && desc.Documentation != nil && !hasFieldError(results, "description."+lang+".documentation") {
 			if reachable, err := parser.isReachable(*(*url.URL)(desc.Documentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.documentation", lang), desc.Documentation, err,
@@ -223,7 +238,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 			}
 		}
 
-		if checksNetwork && desc.APIDocumentation != nil && isHTTPURL(desc.APIDocumentation) {
+		if checksNetwork && desc.APIDocumentation != nil && !hasFieldError(results, "description."+lang+".apiDocumentation") {
 			if reachable, err := parser.isReachable(*(*url.URL)(desc.APIDocumentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.apiDocumentation", lang), desc.APIDocumentation, err,
@@ -360,7 +375,9 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 // validateFieldsV1 validates publiccode.yml with additional rules not validatable
 // with go-playground/validator
 // It returns any error encountered as ValidationResults.
-func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseURL *url.URL) error {
+func validateFieldsV1(
+	publiccode PublicCode, parser *Parser, results ValidationResults, network bool, baseURL *url.URL,
+) error {
 	publiccodev1, ok := publiccode.(*PublicCodeV1)
 	if !ok {
 		return fmt.Errorf("internal: expected *PublicCodeV1, got %T", publiccode) //nolint:err113 // dynamic type name
@@ -372,7 +389,7 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 
 	checksNetwork := network && !parser.disableExternalChecks
 
-	if checksNetwork && publiccodev1.URL != nil {
+	if checksNetwork && publiccodev1.URL != nil && !hasFieldError(results, "url") {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev1.URL)); !reachable {
 			vr = append(vr, newUnreachableError("url", publiccodev1.URL, err))
 		}
@@ -382,13 +399,13 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 		}
 	}
 
-	if checksNetwork && publiccodev1.LandingURL != nil && isHTTPURL(publiccodev1.LandingURL) {
+	if checksNetwork && publiccodev1.LandingURL != nil && !hasFieldError(results, "landingURL") {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev1.LandingURL)); !reachable {
 			vr = append(vr, newUnreachableError("landingURL", publiccodev1.LandingURL, err))
 		}
 	}
 
-	if checksNetwork && publiccodev1.Roadmap != nil && isHTTPURL(publiccodev1.Roadmap) {
+	if checksNetwork && publiccodev1.Roadmap != nil && !hasFieldError(results, "roadmap") {
 		if reachable, err := parser.isReachable(*(*url.URL)(publiccodev1.Roadmap)); !reachable {
 			vr = append(vr, newUnreachableError("roadmap", publiccodev1.Roadmap, err))
 		}
@@ -436,7 +453,7 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 	}
 
 	for lang, desc := range publiccodev1.Description {
-		if checksNetwork && desc.Documentation != nil && isHTTPURL(desc.Documentation) {
+		if checksNetwork && desc.Documentation != nil && !hasFieldError(results, "description."+lang+".documentation") {
 			if reachable, err := parser.isReachable(*(*url.URL)(desc.Documentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.documentation", lang), desc.Documentation, err,
@@ -444,7 +461,7 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 			}
 		}
 
-		if checksNetwork && desc.APIDocumentation != nil && isHTTPURL(desc.APIDocumentation) {
+		if checksNetwork && desc.APIDocumentation != nil && !hasFieldError(results, "description."+lang+".apiDocumentation") {
 			if reachable, err := parser.isReachable(*(*url.URL)(desc.APIDocumentation)); !reachable {
 				vr = append(vr, newUnreachableError(
 					fmt.Sprintf("description.%s.apiDocumentation", lang), desc.APIDocumentation, err,

@@ -2,7 +2,11 @@ package publiccode
 
 import (
 	"encoding/json"
+	"errors"
 	"net/url"
+	"reflect"
+
+	yaml "github.com/goccy/go-yaml"
 )
 
 type URL url.URL //nolint:recvcheck // String must use value receiver to implement fmt.Stringer on URL
@@ -71,6 +75,15 @@ func (a *UrlOrUrlArray) UnmarshalYAML(unmarshal func(any) error) error {
 
 	var single URL
 	if err := unmarshal(&single); err != nil {
+		// The value is neither a list nor a string: say that both work.
+		if typeErr, ok := errors.AsType[*yaml.TypeError](err); ok {
+			return &yaml.TypeError{
+				DstType: reflect.TypeFor[UrlOrUrlArray](),
+				SrcType: typeErr.SrcType,
+				Token:   typeErr.Token,
+			}
+		}
+
 		return err
 	}
 

@@ -440,7 +440,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 
 		return nil, ValidationResults{ValidationError{
 			Key:         "publiccodeYmlVersion",
-			Description: "wrong type for this field",
+			Description: mustBeString,
 			Line:        line,
 			Column:      column,
 		}}
@@ -975,8 +975,13 @@ func decode[T any](data []byte, publiccode *T, file *ast.File) (ValidationResult
 		case errors.As(err, &yamlErr):
 			var key string
 
+			description := wrongTypeGeneric
+			if !sharedValue(work.Docs[0], yamlErr.GetToken(), false) {
+				description = wrongTypeDescription(yamlErr)
+			}
+
 			key, dropped = dropNode(work.Docs[0], yamlErr.GetToken(), false)
-			ve = append(ve, decodeError(file, key, yamlErr.GetToken(), "wrong type for this field"))
+			ve = append(ve, decodeError(file, key, yamlErr.GetToken(), description))
 
 			if dropped {
 				wrongTypes = append(wrongTypes, key)
@@ -999,6 +1004,79 @@ func decode[T any](data []byte, publiccode *T, file *ast.File) (ValidationResult
 			return append(ve, mergeErrors...), wrongTypes
 		}
 	}
+}
+
+const (
+	mustBeString     = "must be a string"
+	wrongTypeGeneric = "wrong type for this field"
+)
+
+// wrongTypeDescription tells what the key expects in place of the value that
+// failed to decode.
+func wrongTypeDescription(err yaml.Error) string {
+	if typeErr, ok := errors.AsType[*yaml.TypeError](err); ok && typeErr.DstType != nil {
+		if typeErr.DstType == reflect.TypeFor[UrlOrUrlArray]() {
+			return "must be a string or a list"
+		}
+
+		//nolint:exhaustive // lists and mappings fail as UnexpectedNodeTypeError
+		switch typeErr.DstType.Kind() {
+		case reflect.Bool:
+			return "must be true or false"
+		case reflect.String:
+			return mustBeString
+		}
+	}
+
+	if nodeErr, ok := errors.AsType[*yaml.UnexpectedNodeTypeError](err); ok {
+		//nolint:exhaustive // the decoder only expects these two
+		switch nodeErr.Expected {
+		case ast.SequenceType:
+			return "must be a list"
+		case ast.MappingType:
+			return "must be a mapping"
+		}
+	}
+
+	return wrongTypeGeneric
+}
+
+// sharedValue reports whether tok is inside an anchored value or the value of
+// a merge key. The decoder also reaches those through aliases and merges, so
+// the type it expected there can belong to another key than the one the error
+// is reported on.
+func sharedValue(node ast.Node, tok *token.Token, shared bool) bool {
+	if node == nil || tok == nil {
+		return false
+	}
+
+	if node.GetToken() == tok {
+		return shared
+	}
+
+	switch n := node.(type) {
+	case *ast.DocumentNode:
+		return sharedValue(n.Body, tok, shared)
+	case *ast.AnchorNode:
+		return sharedValue(n.Value, tok, true)
+	case *ast.TagNode:
+		return sharedValue(n.Value, tok, shared)
+	case *ast.SequenceNode:
+		for _, value := range n.Values {
+			if sharedValue(value, tok, shared) {
+				return true
+			}
+		}
+	case ast.MapNode:
+		iter := n.MapRange()
+		for iter.Next() {
+			if sharedValue(iter.Value(), tok, shared || iter.Key().IsMergeKey()) {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // isUnder reports whether key is one of keys or a path below one of them.

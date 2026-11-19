@@ -188,7 +188,7 @@ foo: 1
 `,
 			want: ValidationResults{
 				ValidationError{File: "", Key: "foo", Description: `unknown field "foo"`, Line: 3, Column: 1},
-				ValidationError{File: "", Key: "name", Description: "wrong type for this field", Line: 2, Column: 1},
+				ValidationError{File: "", Key: "name", Description: "must be a string", Line: 2, Column: 1},
 			},
 		},
 	}

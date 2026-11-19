@@ -149,3 +149,22 @@ func TestGetRawRootTrimsRepositoryURL(t *testing.T) {
 		}
 	}
 }
+
+func TestGetRawRootUsesConfiguredBranch(t *testing.T) {
+	p, err := NewParser(ParserConfig{Branch: "release-1.2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, err := url.Parse("https://github.com/example/project")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := p.getRawRoot(t.Context(), u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "https://raw.githubusercontent.com/example/project/release-1.2/"
+	if got := root.String(); got != want {
+		t.Fatalf("raw root = %q, want %q", got, want)
+	}
+}

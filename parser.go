@@ -73,8 +73,11 @@ type ParserConfig struct {
 	// this will avoid strong quota limit imposed by code hosting platform
 	Domain Domain
 
-	// The name of the branch used to check for existence of the files referenced
-	// in the publiccode.yml
+	// Branch is the branch of the repository in the url key that relative
+	// files (eg. logo) are read from. It only applies to ParseStream with
+	// network checks on and no BaseURL, when the parser takes the base of
+	// relative files from url. If empty, the parser asks the code hosting
+	// platform for the default branch.
 	Branch string
 
 	// The URL used as base of relative files in publiccode.yml (eg. logo)

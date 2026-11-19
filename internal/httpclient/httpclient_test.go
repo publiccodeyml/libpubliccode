@@ -3,13 +3,16 @@ package httpclient
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	neturl "net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	netutil "github.com/publiccodeyml/libpubliccode/v5/internal"
@@ -201,6 +204,28 @@ func TestGetTransportError(t *testing.T) {
 	}
 }
 
+// A body that fails after some data is how the size cap of the safe
+// client reaches Get when the server sends no Content-Length.
+func TestGetBodyReadError(t *testing.T) {
+	errRead := errors.New("body cut short")
+	c := New(doerFunc(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Status:     "200 OK",
+			Body:       io.NopCloser(io.MultiReader(strings.NewReader("partial"), iotest.ErrReader(errRead))),
+			Request:    req,
+		}, nil
+	}))
+
+	body, err := c.Get("https://example.org/file.txt", nil)
+	if !errors.Is(err, errRead) {
+		t.Errorf("err = %v, want the read error", err)
+	}
+	if body != nil {
+		t.Errorf("body = %q, want nil", body)
+	}
+}
+
 func TestGetInvalidURL(t *testing.T) {
 	_, err := New(nil).Get("hktp://bad url", nil)
 	if err == nil {
@@ -237,6 +262,18 @@ func TestGetForbiddenWaitsForTheRateLimitReset(t *testing.T) {
 
 func TestGetForbiddenWithQuotaLeftIsNotRetried(t *testing.T) {
 	c, url, waits := newClient(t, step{status: http.StatusForbidden, rateReset: "1030", remaining: "12"})
+
+	_, err := c.Get(url, nil)
+	if !errors.Is(err, ErrForbidden) {
+		t.Errorf("err = %v, want ErrForbidden", err)
+	}
+	if len(*waits) != 0 {
+		t.Errorf("waited %v, want no wait", *waits)
+	}
+}
+
+func TestGetForbiddenWithNoQuotaLeftAndNoResetIsNotRetried(t *testing.T) {
+	c, url, waits := newClient(t, step{status: http.StatusForbidden, remaining: "0"})
 
 	_, err := c.Get(url, nil)
 	if !errors.Is(err, ErrForbidden) {

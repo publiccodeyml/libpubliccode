@@ -161,21 +161,68 @@ func TestParseStreamMissingVersion(t *testing.T) {
 }
 
 func TestParseStreamWithBaseURL(t *testing.T) {
-	// A parser with BaseURL set exercises the p.baseURL != nil branch in parseStream.
-	p, _ := NewParser(ParserConfig{
-		BaseURL:        "https://example.com/org/repo/",
+	// The logo is a relative path that only exists under BaseURL, not in the
+	// working directory the parser would fall back to without it.
+	content, err := os.ReadFile("testdata/v0/valid/image_formats.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := NewParser(ParserConfig{
+		BaseURL:        "testdata/v0/valid/",
 		DisableNetwork: true,
 	})
-	// Minimal YAML: just a version so we get past early returns into base-URL computation.
-	_, _ = p.ParseStream(strings.NewReader("publiccodeYmlVersion: \"0\"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := p.ParseStream(bytes.NewReader(content)); err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
 }
 
 func TestParseStreamNetworkURLUnknownVCS(t *testing.T) {
-	// With DisableNetwork=false, no BaseURL, and a URL from an unknown VCS host,
-	// vcsurl.GetRawRoot fails and only relative paths stay unchecked.
-	p, _ := NewParser(ParserConfig{DisableNetwork: false})
-	yaml := "publiccodeYmlVersion: \"0\"\nurl: \"https://example.com/org/repo.git\"\n"
-	_, _ = p.ParseStream(strings.NewReader(yaml))
+	// An unknown VCS host has no raw root, but the parser still checks
+	// whether the repository URL is reachable and is a code repository.
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+
+	p, err := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	yaml := "publiccodeYmlVersion: \"0\"\nurl: \"" + srv.URL + "/org/repo.git\"\n"
+	_, err = p.ParseStream(strings.NewReader(yaml))
+
+	var results ValidationResults
+	if !errors.As(err, &results) {
+		t.Fatalf("expected ValidationResults, got %v", err)
+	}
+
+	// Both URL checks must run even though the raw root is unknown.
+	var urlErrors []ValidationError
+	for _, r := range results {
+		var e ValidationError
+		if errors.As(r, &e) && e.Key == "url" {
+			urlErrors = append(urlErrors, e)
+		}
+	}
+
+	if len(urlErrors) != 2 {
+		t.Fatalf("expected two url errors, got %v", urlErrors)
+	}
+	if !strings.Contains(urlErrors[0].Description, "not reachable: not found") {
+		t.Errorf("unexpected reachability error: %s", urlErrors[0].Description)
+	}
+	if urlErrors[1].Description != "is not a valid code repository" {
+		t.Errorf("unexpected repository error: %s", urlErrors[1].Description)
+	}
+	for _, e := range urlErrors {
+		if e.Line != 2 || e.Column != 1 {
+			t.Errorf("url error at %d:%d, want 2:1", e.Line, e.Column)
+		}
+	}
 }
 
 func TestParseHTTPServer(t *testing.T) {
@@ -190,9 +237,19 @@ func TestParseHTTPServer(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	p, _ := NewParser(ParserConfig{DisableNetwork: true})
-	// Should successfully parse the YAML served over HTTP.
-	_, _ = p.Parse(srv.URL + "/publiccode.yml")
+	// The fetch itself goes to a loopback address, so allow private hosts.
+	p, err := NewParser(ParserConfig{DisableNetwork: true, AllowNetworkToPrivateHosts: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pc, err := p.Parse(srv.URL + "/publiccode.yml")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if pc == nil || pc.Version() != 0 {
+		t.Errorf("unexpected result: %#v", pc)
+	}
 }
 
 // Checks on description walk a map, so this needs several languages and

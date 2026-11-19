@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -134,19 +135,56 @@ func TestValidateFieldsV1WithScreenshotAbsPath(t *testing.T) {
 }
 
 func TestValidateFieldsV1WithScreenshotRelative(t *testing.T) {
-	p, _ := NewParser(ParserConfig{DisableNetwork: true, DisableExternalChecks: false})
-	base := &url.URL{Scheme: "file", Path: "/tmp"}
-
-	v1 := &PublicCodeV1{
-		Description: map[string]DescV1{
-			"en": {
-				Screenshots: []string{"assets/screen.png"},
-			},
-		},
+	dir, err := filepath.Abs("testdata/v1/invalid_valid_in_v0/no-network")
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	// Should not panic, may produce an error about missing file
-	_ = validateFieldsV1(t.Context(), v1, p, nil, false, base)
+	p, err := NewParser(ParserConfig{DisableNetwork: true, DisableExternalChecks: false})
+	if err != nil {
+		t.Fatalf("can't create parser: %v", err)
+	}
+
+	base := &url.URL{Scheme: "file", Path: dir}
+
+	tests := []struct {
+		screenshot string
+		want       string
+	}{
+		{"assets/img/sshot1.png", ""},
+		{"assets/img/missing.png", "'assets/img/missing.png' is not an image: no such file: " + filepath.Join(dir, "assets", "img", "missing.png")},
+		{"assets/img/sshot1.txt", "'assets/img/sshot1.txt' is not an image: invalid file extension for: " + filepath.Join(dir, "assets", "img", "sshot1.txt")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.screenshot, func(t *testing.T) {
+			v1 := &PublicCodeV1{
+				Description: map[string]DescV1{
+					"en": {LongDescription: "A long description.", Screenshots: []string{tt.screenshot}},
+				},
+			}
+
+			err := validateFieldsV1(t.Context(), v1, p, nil, false, base)
+
+			if tt.want == "" {
+				if err != nil {
+					t.Fatalf("want no error, got %v", err)
+				}
+
+				return
+			}
+
+			var vr ValidationResults
+			if !errors.As(err, &vr) || len(vr) != 1 {
+				t.Fatalf("want one validation error, got %v", err)
+			}
+
+			ve, ok := errors.AsType[ValidationError](vr[0])
+			if !ok || ve.Key != "description.en.screenshots[0]" || ve.Description != tt.want {
+				t.Errorf("got %#v, want key description.en.screenshots[0] and %q", vr[0], tt.want)
+			}
+		})
+	}
 }
 
 func TestValidateFieldsV1WithNetworkChecks(t *testing.T) {

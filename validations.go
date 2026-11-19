@@ -61,12 +61,34 @@ func compileOembedSchemes() []*regexp.Regexp {
 	patterns := make([]*regexp.Regexp, 0, len(schemes))
 
 	for _, scheme := range schemes {
-		pattern := "^" + regexp.QuoteMeta(scheme) + "$"
-		pattern = strings.ReplaceAll(pattern, `\*`, `.*`)
-		patterns = append(patterns, regexp.MustCompile(pattern))
+		patterns = append(patterns, regexp.MustCompile(oembedSchemePattern(scheme)))
 	}
 
 	return patterns
+}
+
+// oembedSchemePattern turns an oEmbed URL scheme into an anchored regular
+// expression. A wildcard in the host matches subdomains only, so it stops at
+// the characters that end the host; a wildcard elsewhere matches anything.
+func oembedSchemePattern(scheme string) string {
+	origin, rest := "", scheme
+
+	if i := strings.Index(scheme, "://"); i >= 0 {
+		end := i + len("://")
+		if j := strings.Index(scheme[end:], "/"); j >= 0 {
+			end += j
+		} else {
+			end = len(scheme)
+		}
+
+		origin, rest = scheme[:end], scheme[end:]
+	}
+
+	wildcard := regexp.QuoteMeta("*")
+	origin = strings.ReplaceAll(regexp.QuoteMeta(origin), wildcard, `[^/?#]*`)
+	rest = strings.ReplaceAll(regexp.QuoteMeta(rest), wildcard, `.*`)
+
+	return "^" + origin + rest + "$"
 }
 
 func getBasicAuth(domain Domain) string {

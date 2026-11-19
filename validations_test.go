@@ -444,3 +444,26 @@ func TestValidLogoLocalPNG(t *testing.T) {
 		}
 	}
 }
+
+func TestMatchesOembedSchemeHostWildcard(t *testing.T) {
+	tests := []struct {
+		link string
+		want bool
+	}{
+		{"https://www.youtube.com/watch?v=x", true},
+		{"https://m.youtube.com/watch?v=x", true},
+		{"https://news.curated.co/issues/1", true},
+		{"https://farm1.static.flickr.com/a/b", true},
+		{"https://evil.example/?u=https://www.youtube.com/watch?v=x", false},
+		{"https://evil.example/x.youtube.com/watch?v=x", false},
+		{"https://evil.example/x.curated.co/a", false},
+		{"https://evil.example?.youtube.com/watch", false},
+		{"https://evil.example#.youtube.com/watch", false},
+	}
+
+	for _, tt := range tests {
+		if got := matchesOembedScheme(tt.link); got != tt.want {
+			t.Errorf("matchesOembedScheme(%q) = %v, want %v", tt.link, got, tt.want)
+		}
+	}
+}

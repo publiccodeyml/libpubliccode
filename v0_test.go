@@ -874,7 +874,7 @@ func TestDecodeValueErrorsRemote(t *testing.T) {
 	testRemoteFiles := []testType{
 		// Pinned to a commit: fetching from main means a testdata change
 		// breaks this test in every PR until the change itself lands.
-		{"https://raw.githubusercontent.com/italia/publiccode-parser-go/389af926bcb5bcb723b56d8e390585f2d0f2c7e8/testdata/v0/valid_with_warnings/valid_with_lowercase_countries.yml", ValidationResults{
+		{"https://raw.githubusercontent.com/publiccodeyml/libpubliccode/389af926bcb5bcb723b56d8e390585f2d0f2c7e8/testdata/v0/valid_with_warnings/valid_with_lowercase_countries.yml", ValidationResults{
 			ValidationWarning{File: "", Key: "isBasedOn", Description: "The single string form is DEPRECATED and will be removed in the future. Use a one element array instead", Line: 7, Column: 1},
 			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 18, Column: 1},
 			ValidationWarning{File: "", Key: "intendedAudience.countries[0]", Description: "Lowercase country codes are DEPRECATED. Use uppercase instead ('IT')", Line: 31, Column: 7},
@@ -911,8 +911,8 @@ func TestRelativePathsOrURLs(t *testing.T) {
 	testRemoteFiles := []testType{
 		// Remote publiccode.yml and relative path in screenshots:
 		// should look for the screenshot remotely relative to this URL
-		{"https://raw.githubusercontent.com/italia/publiccode-parser-go/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/description_en_screenshots_missing_file.yml", ValidationResults{
-			ValidationError{File: "", Key: "description.en.screenshots[0]", Description: "'no_such_file.png' is not an image: downloading https://raw.githubusercontent.com/italia/publiccode-parser-go/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/no_such_file.png: not found", Line: 42, Column: 9},
+		{"https://raw.githubusercontent.com/publiccodeyml/libpubliccode/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/description_en_screenshots_missing_file.yml", ValidationResults{
+			ValidationError{File: "", Key: "description.en.screenshots[0]", Description: "'no_such_file.png' is not an image: downloading https://raw.githubusercontent.com/publiccodeyml/libpubliccode/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/no_such_file.png: not found", Line: 42, Column: 9},
 		}},
 
 		// Local publiccode.yml and relative path in screenshot:
@@ -923,7 +923,7 @@ func TestRelativePathsOrURLs(t *testing.T) {
 
 		// Remote publiccode.yml and URL in logo:
 		// should look for the logo remotely
-		{"https://raw.githubusercontent.com/italia/publiccode-parser-go/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/logo_missing_url.yml", ValidationResults{
+		{"https://raw.githubusercontent.com/publiccodeyml/libpubliccode/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/logo_missing_url.yml", ValidationResults{
 			ValidationError{File: "", Key: "logo", Description: "downloading https://google.com/no_such_file.png: not found", Line: 18, Column: 1},
 		}},
 
@@ -959,11 +959,11 @@ func TestRelativePathsOrURLsNoNetworkRemoteChecks(t *testing.T) {
 		// Remote publiccode.yml and relative path in screenshots:
 		// should look for the screenshot remotely relative to this URL,
 		// but DisableNetwork is true, so no check is performed.
-		"https://raw.githubusercontent.com/italia/publiccode-parser-go/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/description_en_screenshots_missing_file.yml",
+		"https://raw.githubusercontent.com/publiccodeyml/libpubliccode/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/description_en_screenshots_missing_file.yml",
 
 		// Remote publiccode.yml and URL in logo:
 		// should look for the logo remotely but DisableNetwork is true, so no check is performed.
-		"https://raw.githubusercontent.com/italia/publiccode-parser-go/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/logo_missing_url.yml",
+		"https://raw.githubusercontent.com/publiccodeyml/libpubliccode/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/invalid/logo_missing_url.yml",
 
 		// Local publiccode.yml and URL in logo:
 		// should look for the logo remotely but DisableNetwork is true, so no check is performed.

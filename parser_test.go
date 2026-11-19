@@ -280,7 +280,7 @@ func TestValidationTimeout(t *testing.T) {
 			})
 
 			yml := bytes.ReplaceAll(fixture,
-				[]byte("https://raw.githubusercontent.com/italia/publiccode-parser-go/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/valid/assets/img/logo.png"),
+				[]byte("https://raw.githubusercontent.com/publiccodeyml/libpubliccode/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/valid/assets/img/logo.png"),
 				[]byte(srv.URL+"/logo.png"),
 			)
 

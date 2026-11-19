@@ -16,19 +16,31 @@ import (
 
 func TestIsPublicIP(t *testing.T) {
 	cases := map[string]bool{
-		"8.8.8.8":         true,
-		"1.1.1.1":         true,
-		"93.184.216.34":   true,
-		"127.0.0.1":       false, // loopback
-		"10.0.0.1":        false, // private
-		"192.168.1.1":     false, // private
-		"172.16.0.1":      false, // private
-		"169.254.169.254": false, // link-local (cloud metadata)
-		"100.64.0.1":      false, // CGNAT
-		"0.0.0.0":         false, // unspecified
-		"::1":             false, // IPv6 loopback
-		"fc00::1":         false, // IPv6 ULA
-		"fe80::1":         false, // IPv6 link-local
+		"8.8.8.8":           true,
+		"1.1.1.1":           true,
+		"93.184.216.34":     true,
+		"127.0.0.1":         false, // loopback
+		"10.0.0.1":          false, // private
+		"192.168.1.1":       false, // private
+		"172.16.0.1":        false, // private
+		"169.254.169.254":   false, // link-local (cloud metadata)
+		"100.64.0.1":        false, // CGNAT
+		"100.127.255.255":   false, // CGNAT, last address
+		"100.63.255.255":    true,  // just below CGNAT
+		"100.128.0.1":       true,  // just above CGNAT
+		"224.0.0.1":         false, // multicast
+		"239.255.255.250":   false, // multicast (SSDP)
+		"0.0.0.0":           false, // unspecified
+		"::1":               false, // IPv6 loopback
+		"fc00::1":           false, // IPv6 ULA
+		"fe80::1":           false, // IPv6 link-local
+		"ff01::1":           false, // IPv6 interface-local multicast
+		"ff02::1":           false, // IPv6 link-local multicast
+		"ff0e::1":           false, // IPv6 global multicast
+		"::ffff:127.0.0.1":  false, // IPv4-mapped loopback
+		"::ffff:10.0.0.1":   false, // IPv4-mapped private
+		"::ffff:100.64.0.1": false, // IPv4-mapped CGNAT
+		"::ffff:8.8.8.8":    true,  // IPv4-mapped public
 	}
 
 	for addr, want := range cases {

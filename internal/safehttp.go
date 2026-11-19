@@ -37,9 +37,10 @@ func isPublicIP(ip net.IP) bool {
 		return false
 	}
 
+	// IsMulticast also covers the link-local and interface-local multicast
+	// ranges.
 	if ip.IsLoopback() || ip.IsUnspecified() || ip.IsPrivate() ||
-		ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() ||
-		ip.IsInterfaceLocalMulticast() {
+		ip.IsLinkLocalUnicast() || ip.IsMulticast() {
 		return false
 	}
 

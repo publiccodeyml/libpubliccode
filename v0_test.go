@@ -184,7 +184,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		// publiccodeYmlVersion
 		"publiccodeYmlVersion_missing.yml": ValidationResults{ValidationError{File: "", Key: "publiccodeYmlVersion", Description: "publiccodeYmlVersion is a required field", Line: 0, Column: 0}},
 		"publiccodeYmlVersion_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "publiccodeYmlVersion", Description: "unsupported version: '1'. Supported versions: 0, 0.2, 0.2.0, 0.2.1, 0.2.2, 0.3, 0.3.0, 0.4, 0.4.0, 0.5.0, 0.5, 0.6.0, 0.6, 0.7.0, 0.7, 0.8.0, 0.8", Line: 0, Column: 0},
+			ValidationError{File: "", Key: "publiccodeYmlVersion", Description: "unsupported version: '1'. Supported versions: 0, 0.2, 0.2.0, 0.2.1, 0.2.2, 0.3, 0.3.0, 0.4, 0.4.0, 0.5.0, 0.5, 0.6.0, 0.6, 0.7.0, 0.7, 0.8.0, 0.8", Line: 2, Column: 1},
 		},
 		"publiccodeYmlVersion_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "publiccodeYmlVersion", Description: "wrong type for this field", Line: 2, Column: 1},

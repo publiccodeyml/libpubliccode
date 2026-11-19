@@ -449,12 +449,18 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 	version := strNode.Value
 
 	if !slices.Contains(SupportedVersions, version) {
-		return nil, ValidationResults{
-			newValidationErrorf("publiccodeYmlVersion",
+		line, column := getPositionInFile("publiccodeYmlVersion", file)
+
+		return nil, ValidationResults{ValidationError{
+			Key: "publiccodeYmlVersion",
+			Description: fmt.Sprintf(
 				"unsupported version: '%s'. Supported versions: %s",
 				version,
-				strings.Join(SupportedVersions, ", ")),
-		}
+				strings.Join(SupportedVersions, ", "),
+			),
+			Line:   line,
+			Column: column,
+		}}
 	}
 
 	var ve ValidationResults

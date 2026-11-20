@@ -777,6 +777,9 @@ func TestValidWithWarningsTestcasesV0(t *testing.T) {
 		"maintenance_contacts_phone_not_e164.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "maintenance.contacts[0].phone", Description: "Phone numbers SHOULD use the E.164 format, e.g. '+3923113215112'", Line: 46, Column: 7},
 		},
+		"maintenance_contacts_phone_empty.yml": ValidationResults{
+			ValidationWarning{File: "", Key: "maintenance.contacts[1].phone", Description: "Phone numbers SHOULD use the E.164 format, e.g. '+3923113215112'", Line: 49, Column: 7},
+		},
 		"valid.minimal.v0.2.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "publiccodeYmlVersion", Description: "v0.2 is not the latest version, use '0'. Parsing this file as v0.8.", Line: 1, Column: 1},
 		},
@@ -796,6 +799,10 @@ func TestValidWithWarningsTestcasesV0(t *testing.T) {
 		"valid_with_it_conforme_gdpr.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 101, Column: 1},
 			ValidationWarning{File: "", Key: "IT.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 108, Column: 5},
+		},
+		"valid_with_it_conforme_gdpr_false.yml": ValidationResults{
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 101, Column: 1},
+			ValidationWarning{File: "", Key: "IT.conforme", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 103, Column: 3},
 		},
 		"valid_with_it_conforme.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 101, Column: 1},

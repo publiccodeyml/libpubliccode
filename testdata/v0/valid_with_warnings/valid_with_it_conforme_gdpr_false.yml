@@ -1,0 +1,114 @@
+publiccodeYmlVersion: "0"
+
+name: Medusa
+applicationSuite: MegaProductivitySuite
+url: "https://github.com/publiccodeyml/publiccode.yml.git"
+
+isBasedOn: ["https://github.com/publiccodeyml/publiccode.yml.git"]
+softwareVersion: "1.0"
+releaseDate: 2017-04-15
+
+platforms:
+  - android
+  - ios
+
+categories:
+  - cloud-management
+
+roadmap: "https://github.com/publiccodeyml/publiccode.yml/milestones"
+
+developmentStatus: development
+
+softwareType: "standalone/other"
+
+intendedAudience:
+  countries:
+    - IT
+    - DE
+
+description:
+  en:
+    localisedName: Medusa
+    shortDescription: "A really interesting software."
+    longDescription: >
+      Very long description of this software, also split
+      on multiple rows. You should note what the software
+      is and why one should need it. This is 158 characters.
+      Very long description of this software, also split
+      on multiple rows. You should note what the software
+      is and why one should need it. This is 316 characters.
+      Very long description of this software, also split
+      on multiple rows. You should note what the software
+      is and why one should need it. This is 474 characters.
+      Very long description of this software, also split
+      on multiple rows. You should note what the software
+      is and why one should need it. This is 632 characters.
+
+    documentation: "https://raw.githubusercontent.com/publiccodeyml/libpubliccode/2a1f25a36e0f2ab2d71efb67db8b66ff00573fbe/testdata/v0/valid_with_warnings/valid_with_it_conforme.yml"
+    apiDocumentation: "https://publiccodeyml.github.io/v0/"
+
+    features:
+      - Very important feature
+      - Will run without a problem
+      - Has zero bugs
+      - Solves all the problems of the world
+    awards:
+      - 1st Price Software of the year
+
+legal:
+  license: AGPL-3.0-or-later # SPDX expression of license
+  mainCopyrightOwner: City of Chicago
+
+maintenance:
+  type: "contract"
+
+  contractors:
+    - name: "Example Contractor Ltd" # if maintainance is a contract
+      website: "https://github.com/publiccodeyml"
+      until: "2019-01-01"
+
+  contacts:
+    - name: Jane Doe
+      email: "jane.doe@example.org"
+      affiliation: Example Municipality
+      phone: +3923113215112
+    - name: John Doe
+      email: "john.doe@example.com"
+      affiliation: Example Contractor Ltd
+      phone: +391624231322
+    - name: Sam Taylor
+      email: "john.doe@example.com"
+      affiliation: Example Contractor Ltd
+      phone: +391624231322
+
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - en
+    - it
+    - fr
+    - de
+
+dependsOn:
+  proprietary:
+    - name: Oracle
+      versionMin: "11.4"
+    - name: IBM SoftLayer
+  hardware:
+    - name: NFC Reader
+      optional: true
+
+IT:
+  # Should warn on IT.conforme only: gdpr: false is safe to drop
+  conforme:
+    lineeGuidaDesign: true
+    modelloInteroperabilita: true
+    misureMinimeSicurezza: true
+    # Fields can also be nil
+    gdpr: false
+
+  piattaforme:
+    spid: false
+    pagopa: false
+    cie: false
+    anpr: false

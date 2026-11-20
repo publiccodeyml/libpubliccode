@@ -33,6 +33,16 @@ func TestValidWithWarningTestcasesV0_NoNetwork(t *testing.T) {
 		"isBasedOn_tagged_string.yml": ValidationResults{
 			ValidationWarning{Key: "isBasedOn", Description: "The single string form is DEPRECATED and will be removed in the future. Use a one element array instead", Line: 7, Column: 1},
 		},
+		"IT_riuso_codiceIPA_with_legal_repoOwner.yml": ValidationResults{
+			ValidationWarning{Key: "legal.repoOwner", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.name' instead", Line: 40, Column: 3},
+			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 53, Column: 1},
+			ValidationWarning{Key: "IT.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 55, Column: 5},
+		},
+		"IT_riuso_codiceIPA_with_organisation.yml": ValidationResults{
+			ValidationWarning{Key: "legal.repoOwner", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.name' instead", Line: 44, Column: 3},
+			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 57, Column: 1},
+			ValidationWarning{Key: "IT.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 59, Column: 5},
+		},
 	}
 
 	dir := "testdata/v0/valid_with_warnings/no-network/"

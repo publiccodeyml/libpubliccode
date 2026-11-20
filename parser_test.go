@@ -440,3 +440,140 @@ func TestMalformedURLsSkipNetworkChecks(t *testing.T) {
 		t.Fatalf("network checks changed malformed URL diagnostics: offline %v, online %v", results[0], results[1])
 	}
 }
+
+// parseV0WithWarnings parses source, expects only warnings back and returns
+// the decoded v0 struct.
+func parseV0WithWarnings(t *testing.T, source []byte) PublicCodeV0 {
+	t.Helper()
+
+	parser, err := NewParser(ParserConfig{DisableExternalChecks: true})
+	if err != nil {
+		t.Fatalf("can't create parser: %v", err)
+	}
+
+	pc, err := parser.ParseStream(bytes.NewReader(source))
+
+	var results ValidationResults
+	if err != nil && !errors.As(err, &results) {
+		t.Fatalf("expected validation results, got %T: %v", err, err)
+	}
+
+	for _, result := range results {
+		if ve, ok := errors.AsType[ValidationError](result); ok {
+			t.Fatalf("expected warnings only, got error: %v", ve)
+		}
+	}
+
+	v0, ok := pc.(PublicCodeV0)
+	if !ok {
+		t.Fatalf("got %T, want PublicCodeV0", pc)
+	}
+
+	return v0
+}
+
+func readFixture(t *testing.T, name string) []byte {
+	t.Helper()
+
+	source, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatalf("can't read the fixture: %v", err)
+	}
+
+	return source
+}
+
+// v0 callers read the Italian section from IT, even when the file uses the
+// deprecated lowercase key.
+func TestParseV0CopiesLowercaseItSection(t *testing.T) {
+	v0 := parseV0WithWarnings(t, readFixture(t,
+		"testdata/v0/valid_with_warnings/valid_with_country_specific_section_downcase.yml"))
+
+	if v0.IT == nil {
+		t.Fatal("IT is nil, want the content of the it section")
+	}
+
+	if v0.IT.CountryExtensionVersion == nil || *v0.IT.CountryExtensionVersion != "1.0" {
+		t.Errorf("got IT.countryExtensionVersion %v, want 1.0", v0.IT.CountryExtensionVersion)
+	}
+}
+
+// v0 callers read the organisation from organisation, even when the file only
+// sets IT.riuso.codiceIPA and legal.repoOwner.
+func TestParseV0DerivesOrganisationFromCodiceIPA(t *testing.T) {
+	v0 := parseV0WithWarnings(t, readFixture(t,
+		"testdata/v0/valid_with_warnings/no-network/IT_riuso_codiceIPA_with_legal_repoOwner.yml"))
+
+	if v0.Organisation == nil {
+		t.Fatal("organisation is nil, want one derived from IT.riuso.codiceIPA")
+	}
+
+	if want := "urn:x-italian-pa:pcm"; v0.Organisation.URI != want {
+		t.Errorf("got organisation.uri %q, want %q", v0.Organisation.URI, want)
+	}
+
+	want := "Example Municipality"
+	if v0.Organisation.Name == nil || *v0.Organisation.Name != want {
+		t.Errorf("got organisation.name %v, want %q", v0.Organisation.Name, want)
+	}
+}
+
+// An organisation the file sets is kept as written, codiceIPA or not.
+func TestParseV0KeepsDeclaredOrganisation(t *testing.T) {
+	v0 := parseV0WithWarnings(t, readFixture(t,
+		"testdata/v0/valid_with_warnings/no-network/IT_riuso_codiceIPA_with_organisation.yml"))
+
+	if v0.Organisation == nil {
+		t.Fatal("organisation is nil, want the declared one")
+	}
+
+	if want := "urn:x-custom:id"; v0.Organisation.URI != want {
+		t.Errorf("got organisation.uri %q, want %q", v0.Organisation.URI, want)
+	}
+
+	if want := "Custom Org"; v0.Organisation.Name == nil || *v0.Organisation.Name != want {
+		t.Errorf("got organisation.name %v, want %q", v0.Organisation.Name, want)
+	}
+}
+
+// Warnings name the input file, like errors do.
+func TestParseReportsInputFileNameOnWarnings(t *testing.T) {
+	source := readFixture(t,
+		"testdata/v0/valid_with_warnings/valid_with_country_specific_section_downcase.yml")
+
+	file := filepath.Join(t.TempDir(), "my-amazing-code.yaml")
+	if err := os.WriteFile(file, source, 0o600); err != nil {
+		t.Fatalf("can't write the fixture copy: %v", err)
+	}
+
+	parser, err := NewParser(ParserConfig{DisableExternalChecks: true})
+	if err != nil {
+		t.Fatalf("can't create parser: %v", err)
+	}
+
+	_, err = parser.Parse(file)
+
+	var results ValidationResults
+	if !errors.As(err, &results) {
+		t.Fatalf("expected validation results, got %T: %v", err, err)
+	}
+
+	warnings := 0
+
+	for _, result := range results {
+		var vw ValidationWarning
+		if !errors.As(result, &vw) {
+			continue
+		}
+
+		warnings++
+
+		if vw.File != file {
+			t.Errorf("got file %q on warning %q, want %q", vw.File, vw.Key, file)
+		}
+	}
+
+	if warnings == 0 {
+		t.Fatalf("expected warnings, got %v", results)
+	}
+}

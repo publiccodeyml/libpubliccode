@@ -99,3 +99,17 @@ func TestUserAgentNamesThisProject(t *testing.T) {
 		t.Errorf("UserAgent() = %q, want it to point at %q", got, projectURL)
 	}
 }
+
+// A test binary records this module as its main module, so its build
+// information holds the path from go.mod. Every other test builds its own
+// build information from modulePath and passes even when the constant is stale.
+func TestModulePathMatchesGoMod(t *testing.T) {
+	info := buildInfo()
+	if info == nil {
+		t.Fatal("the test binary carries no build information to compare modulePath with")
+	}
+
+	if info.Main.Path != modulePath {
+		t.Errorf("modulePath = %q, but go.mod declares %q", modulePath, info.Main.Path)
+	}
+}

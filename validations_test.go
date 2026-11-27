@@ -2,6 +2,7 @@ package publiccode
 
 import (
 	"bytes"
+	"encoding/base64"
 	"image"
 	"image/png"
 	"net/http"
@@ -11,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/publiccodeyml/libpubliccode/v5/internal/httpclient"
 )
 
 func TestGetBasicAuth(t *testing.T) {
@@ -33,6 +36,107 @@ func TestIsHostInDomainTrue(t *testing.T) {
 	d := Domain{UseTokenFor: []string{"example.com"}}
 	if !isHostInDomain(d, "https://example.com/foo") {
 		t.Error("expected true")
+	}
+}
+
+func TestIsHostInDomainPlainHTTP(t *testing.T) {
+	d := Domain{UseTokenFor: []string{"example.com"}}
+	for _, u := range []string{"http://example.com/foo", "HTTP://example.com/foo", "ftp://example.com/foo"} {
+		if isHostInDomain(d, u) {
+			t.Errorf("expected false for %s", u)
+		}
+	}
+	if !isHostInDomain(d, "HTTPS://example.com/foo") {
+		t.Error("expected true for an upper case https scheme")
+	}
+}
+
+// TestPlainHTTPGetsNoToken checks that a request to a plain http URL of a
+// host in UseTokenFor goes without the token, which would cross the
+// network in cleartext.
+func TestPlainHTTPGetsNoToken(t *testing.T) {
+	var pngBody bytes.Buffer
+	if err := png.Encode(&pngBody, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	var auth []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = append(auth, r.Header.Get("Authorization"))
+		_, _ = w.Write(pngBody.Bytes())
+	}))
+	defer srv.Close()
+
+	p, err := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse(srv.URL + "/logo.png")
+	p.domain = Domain{UseTokenFor: []string{u.Host}, BasicAuth: []string{"user:pass"}}
+
+	if reachable, err := p.isReachable(*u); !reachable || err != nil {
+		t.Fatalf("expected reachable, got %v, %v", reachable, err)
+	}
+	if ok, err := p.validLogo(*u, true); !ok || err != nil {
+		t.Fatalf("expected valid logo, got %v, %v", ok, err)
+	}
+	if len(auth) != 2 || auth[0] != "" || auth[1] != "" {
+		t.Errorf("expected two requests without Authorization, got %q", auth)
+	}
+}
+
+// TestRedirectToPlainHTTPGetsNoToken checks that the token sent to an https
+// URL does not follow a redirect to plain http on the same host, which
+// net/http would otherwise allow, while an https hop keeps it.
+func TestRedirectToPlainHTTPGetsNoToken(t *testing.T) {
+	var pngBody bytes.Buffer
+	if err := png.Encode(&pngBody, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	var plainAuth []string
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		plainAuth = append(plainAuth, r.Header.Get("Authorization"))
+		_, _ = w.Write(pngBody.Bytes())
+	}))
+	defer plain.Close()
+
+	var tlsAuth []string
+	secure := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tlsAuth = append(tlsAuth, r.Header.Get("Authorization"))
+		if r.URL.Path == "/hop.png" {
+			http.Redirect(w, r, "/logo.png", http.StatusFound)
+
+			return
+		}
+		http.Redirect(w, r, plain.URL+"/logo.png", http.StatusFound)
+	}))
+	defer secure.Close()
+
+	p, err := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The test server certificate is trusted by its own client only, so
+	// send through it with the redirect policy of the parser.
+	client := secure.Client()
+	client.CheckRedirect = p.client.CheckRedirect
+	p.httpclient = httpclient.New(client)
+	u, _ := url.Parse(secure.URL + "/logo.png")
+	p.domain = Domain{UseTokenFor: []string{u.Host}, BasicAuth: []string{"user:pass"}}
+
+	if reachable, err := p.isReachable(*u); !reachable || err != nil {
+		t.Fatalf("expected reachable, got %v, %v", reachable, err)
+	}
+	hop, _ := url.Parse(secure.URL + "/hop.png")
+	if ok, err := p.validLogo(*hop, true); !ok || err != nil {
+		t.Fatalf("expected valid logo, got %v, %v", ok, err)
+	}
+
+	token := "Basic " + base64.StdEncoding.EncodeToString([]byte("user:pass"))
+	if len(tlsAuth) != 3 || tlsAuth[0] != token || tlsAuth[1] != token || tlsAuth[2] != token {
+		t.Errorf("expected the token on the three https requests, got %q", tlsAuth)
+	}
+	if len(plainAuth) != 2 || plainAuth[0] != "" || plainAuth[1] != "" {
+		t.Errorf("expected two plain http requests without Authorization, got %q", plainAuth)
 	}
 }
 
@@ -273,7 +377,7 @@ func TestValidLogoRemoteSingleFetch(t *testing.T) {
 			tmp := t.TempDir()
 			t.Setenv("TMPDIR", tmp)
 			requests := 0
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				requests++
 				if r.Header.Get("Authorization") != "Basic dXNlcjpwYXNz" {
 					t.Error("missing configured authorization")
@@ -296,6 +400,7 @@ func TestValidLogoRemoteSingleFetch(t *testing.T) {
 			}
 			u, _ := url.Parse(srv.URL + "/" + tc.name)
 			p.domain = Domain{UseTokenFor: []string{u.Host}, BasicAuth: []string{"user:pass"}}
+			p.httpclient = httpclient.New(srv.Client())
 			ok, err := p.validLogo(*u, true)
 			if tc.wantError == "" {
 				if !ok || err != nil {

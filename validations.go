@@ -78,13 +78,16 @@ func getBasicAuth(domain Domain) string {
 	return ""
 }
 
+// isHostInDomain reports whether the token of domain goes with a request to
+// u: u is an https URL of a host in UseTokenFor. Plain http would send the
+// token in cleartext, so those requests go without it.
 func isHostInDomain(domain Domain, u string) bool {
 	if len(domain.UseTokenFor) == 0 {
 		return false
 	}
 
 	urlP, err := url.Parse(u)
-	if err != nil {
+	if err != nil || urlP.Scheme != "https" {
 		return false
 	}
 

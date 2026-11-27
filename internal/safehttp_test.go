@@ -288,3 +288,26 @@ func getBody(ctx context.Context, client *http.Client, url string) (string, erro
 
 	return string(body), err
 }
+
+func TestCheckRedirect(t *testing.T) {
+	for _, tc := range []struct {
+		url      string
+		hops     int
+		wantAuth bool
+		wantErr  bool
+	}{
+		{url: "https://example.com/a", hops: 1, wantAuth: true},
+		{url: "http://example.com/a", hops: 1},
+		{url: "https://example.com/a", hops: maxRedirects, wantAuth: true, wantErr: true},
+	} {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.url, nil)
+		req.Header.Set("Authorization", "Basic dXNlcjpwYXNz")
+		err := checkRedirect(req, make([]*http.Request, tc.hops))
+		if (err != nil) != tc.wantErr {
+			t.Errorf("%s after %d hops: error %v, want error %v", tc.url, tc.hops, err, tc.wantErr)
+		}
+		if got := req.Header.Get("Authorization") != ""; got != tc.wantAuth && !tc.wantErr {
+			t.Errorf("%s: Authorization kept %v, want %v", tc.url, got, tc.wantAuth)
+		}
+	}
+}

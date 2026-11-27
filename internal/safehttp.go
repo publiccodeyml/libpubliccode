@@ -217,6 +217,30 @@ type options struct {
 	userAgent string
 }
 
+// maxRedirects is the redirect limit of the default http.Client policy.
+const maxRedirects = 10
+
+// ErrTooManyRedirects is returned when a request is redirected more than
+// maxRedirects times.
+var ErrTooManyRedirects = fmt.Errorf("stopped after %d redirects", maxRedirects)
+
+// checkRedirect keeps the default redirect limit and drops the
+// Authorization header on a hop to a non https URL. net/http copies it to
+// any redirect on the same host or a subdomain whatever the scheme, so an
+// https URL answering with a redirect to http would send a configured
+// token in cleartext.
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= maxRedirects {
+		return ErrTooManyRedirects
+	}
+
+	if req.URL.Scheme != "https" {
+		req.Header.Del("Authorization")
+	}
+
+	return nil
+}
+
 // WithUserAgent sets the User-Agent sent on every request that doesn't already
 // carry one, in place of [UserAgent]. An empty value keeps that default.
 func WithUserAgent(userAgent string) Option {
@@ -282,7 +306,8 @@ func SafeHTTPClient(timeout time.Duration, allowPrivate bool, opts ...Option) *h
 	}
 
 	return &http.Client{
-		Timeout: timeout,
+		Timeout:       timeout,
+		CheckRedirect: checkRedirect,
 		Transport: &userAgentTransport{
 			base:      &safeTransport{base: router, max: MaxResponseBytes},
 			userAgent: o.userAgent,

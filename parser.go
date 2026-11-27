@@ -123,7 +123,9 @@ type Parser struct {
 // Domain is a single code hosting service.
 type Domain struct {
 	// Domains.yml data
-	Host        string   `yaml:"host"`
+	Host string `yaml:"host"`
+	// UseTokenFor lists the hosts that get one of BasicAuth in an
+	// Authorization header. Only https URLs of these hosts get it.
 	UseTokenFor []string `yaml:"use-token-for"`
 	BasicAuth   []string `yaml:"basic-auth"`
 }

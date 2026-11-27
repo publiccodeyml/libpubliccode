@@ -1,7 +1,7 @@
 publiccodeYmlVersion: "0"
 
 name: Medusa
-url: "https://github.com/italia/developers.italia.it.git"
+url: "https://github.com/publiccodeyml/libpubliccode.git"
 
 platforms:
   - web
@@ -14,9 +14,9 @@ developmentStatus: development
 softwareType: "standalone/other"
 
 fundedBy:
-  - uri: "https://example.org"
-    # Should validate: name is optional
-    # name: foobar
+  # Should NOT validate: name is empty
+  - name: ""
+    uri: "https://example.org"
 
 description:
   en-GB:

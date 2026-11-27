@@ -329,6 +329,16 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 				Column:      tk.Position.Column,
 			}}
 		}
+
+		// The parser also takes time quadratic in the keys of a mapping.
+		if tk := findMappingOverflow(tokens); tk != nil {
+			return nil, ValidationResults{ValidationError{
+				Key:         "",
+				Description: fmt.Sprintf("YAML mapping has more than %d keys", maxMappingKeys),
+				Line:        tk.Position.Line,
+				Column:      tk.Position.Column,
+			}}
+		}
 	}
 
 	file, err := parser.Parse(tokens, 0)

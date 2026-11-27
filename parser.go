@@ -691,7 +691,12 @@ func isBasedOnIsString(file *ast.File) bool {
 
 	for _, mv := range root.Values {
 		if tok := mv.Key.GetToken(); tok != nil && tok.Value == "isBasedOn" {
-			_, isString := mv.Value.(*ast.StringNode)
+			value := mv.Value
+			if tag, ok := value.(*ast.TagNode); ok {
+				value = tag.Value
+			}
+
+			_, isString := value.(*ast.StringNode)
 
 			return isString
 		}

@@ -47,21 +47,34 @@ func (u URL) String() string {
 type UrlOrUrlArray []*URL
 
 func (a *UrlOrUrlArray) UnmarshalYAML(unmarshal func(any) error) error {
-	var multi []*URL
+	// Look at the value before decoding it as a list: goccy/go-yaml v1.19.2
+	// panics when it decodes a tagged scalar such as "!!str https://..." into
+	// a slice. The bug is reported upstream as goccy/go-yaml#735 and fixed by
+	// goccy/go-yaml#862, which is not in a release yet.
+	// TODO: decode the list form first again once go.mod requires a
+	// goccy/go-yaml release that includes goccy/go-yaml#862.
+	var raw any
+	if err := unmarshal(&raw); err != nil {
+		return err
+	}
 
-	err := unmarshal(&multi)
-	if err != nil {
-		var single URL
-
-		err := unmarshal(&single)
-		if err != nil {
+	if _, isList := raw.([]any); isList || raw == nil {
+		var multi []*URL
+		if err := unmarshal(&multi); err != nil {
 			return err
 		}
 
-		*a = []*URL{&single}
-	} else {
 		*a = multi
+
+		return nil
 	}
+
+	var single URL
+	if err := unmarshal(&single); err != nil {
+		return err
+	}
+
+	*a = []*URL{&single}
 
 	return nil
 }

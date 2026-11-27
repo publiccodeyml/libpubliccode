@@ -30,6 +30,9 @@ func TestValidWithWarningTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 52, Column: 1},
 			ValidationWarning{Key: "IT.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 54, Column: 5},
 		},
+		"isBasedOn_tagged_string.yml": ValidationResults{
+			ValidationWarning{Key: "isBasedOn", Description: "The single string form is DEPRECATED and will be removed in the future. Use a one element array instead", Line: 7, Column: 1},
+		},
 	}
 
 	dir := "testdata/v0/valid_with_warnings/no-network/"

@@ -3,7 +3,10 @@ package publiccode
 import (
 	"encoding/json"
 	"net/url"
+	"slices"
 	"testing"
+
+	"github.com/goccy/go-yaml"
 )
 
 func TestURLMarshalJSONNil(t *testing.T) {
@@ -45,51 +48,51 @@ func TestURLUnmarshalYAMLError(t *testing.T) {
 	}
 }
 
-func TestUrlOrUrlArrayUnmarshalYAMLSingle(t *testing.T) {
-	var a UrlOrUrlArray
-	err := a.UnmarshalYAML(func(v any) error {
-		switch dst := v.(type) {
-		case *[]*URL:
-			// Simulate failure for multi-URL so it falls back to single.
-			return &url.Error{Op: "unmarshal", URL: "test", Err: url.EscapeError("not a list")}
-		case *URL:
-			raw, _ := url.Parse("https://example.com")
-			*dst = URL(*raw)
-
-			return nil
-		}
-
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+func TestUrlOrUrlArrayUnmarshalYAML(t *testing.T) {
+	tests := []struct {
+		name string
+		yaml string
+		want []string
+	}{
+		{"single string", `isBasedOn: "https://example.com/1"`, []string{"https://example.com/1"}},
+		{"tagged single string", `isBasedOn: !!str "https://example.com/1"`, []string{"https://example.com/1"}},
+		{"list", `isBasedOn: ["https://example.com/1", "https://example.com/2"]`, []string{"https://example.com/1", "https://example.com/2"}},
+		{"tagged list items", `isBasedOn: [!!str "https://example.com/1"]`, []string{"https://example.com/1"}},
+		{"tagged list", `isBasedOn: !!seq ["https://example.com/1"]`, []string{"https://example.com/1"}},
+		{"null", `isBasedOn: null`, nil},
 	}
-	if len(a) != 1 {
-		t.Errorf("expected 1 element, got %d", len(a))
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var v struct {
+				IsBasedOn UrlOrUrlArray `yaml:"isBasedOn"`
+			}
+			if err := yaml.Unmarshal([]byte(tt.yaml), &v); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			got := make([]string, 0, len(v.IsBasedOn))
+			for _, u := range v.IsBasedOn {
+				got = append(got, u.String())
+			}
+
+			if len(tt.want) == 0 && len(got) == 0 {
+				return
+			}
+
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 
-func TestUrlOrUrlArrayUnmarshalYAMLMulti(t *testing.T) {
-	raw1, _ := url.Parse("https://example.com/1")
-	raw2, _ := url.Parse("https://example.com/2")
-	u1 := (*URL)(raw1)
-	u2 := (*URL)(raw2)
-
-	var a UrlOrUrlArray
-	err := a.UnmarshalYAML(func(v any) error {
-		if dst, ok := v.(*[]*URL); ok {
-			*dst = []*URL{u1, u2}
-
-			return nil
-		}
-
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+func TestUrlOrUrlArrayUnmarshalYAMLMapping(t *testing.T) {
+	var v struct {
+		IsBasedOn UrlOrUrlArray `yaml:"isBasedOn"`
 	}
-	if len(a) != 2 {
-		t.Errorf("expected 2 elements, got %d", len(a))
+	if err := yaml.Unmarshal([]byte("isBasedOn:\n  foo: bar\n"), &v); err == nil {
+		t.Errorf("expected an error for a mapping, got %v", v.IsBasedOn)
 	}
 }
 

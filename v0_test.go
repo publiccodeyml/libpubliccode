@@ -546,8 +546,10 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"legal_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "legal", Description: "must be a mapping", Line: 46, Column: 1},
 		},
-		"legal_license_missing.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 41, Column: 3}},
-		"legal_license_invalid.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
+		"legal_license_missing.yml":             ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 41, Column: 3}},
+		"legal_license_invalid.yml":             ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
+		"legal_license_unbalanced_open.yml":     ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
+		"legal_license_unbalanced_trailing.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
 		"legal_authorsFile_outside_repository.yml": ValidationResults{
 			ValidationWarning{Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 40, Column: 3},
 			ValidationError{Key: "legal.authorsFile", Description: "refers to a file outside the repository", Line: 40, Column: 3},

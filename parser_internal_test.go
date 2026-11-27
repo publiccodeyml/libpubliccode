@@ -170,6 +170,90 @@ foo: 1
 	}
 }
 
+func TestDecodeMergeKeyOverride(t *testing.T) {
+	tests := map[string]struct {
+		yaml string
+		name string
+		want ValidationResults
+	}{
+		"key after the merge key": {
+			yaml: `publiccodeYmlVersion: "0"
+description:
+  en-GB: &d {localisedName: GB, shortDescription: short}
+  en-US:
+    <<: *d
+    localisedName: US
+`,
+			name: "US",
+		},
+		"key after a merge of merges": {
+			yaml: `publiccodeYmlVersion: "0"
+x: &a {localisedName: A}
+description:
+  en-GB: &d {<<: *a, shortDescription: short}
+  en-US: {<<: *d, localisedName: US}
+`,
+			name: "US",
+			want: ValidationResults{
+				ValidationError{File: "", Key: "x", Description: `unknown field "x"`, Line: 2, Column: 1},
+			},
+		},
+		"key before the merge key": {
+			yaml: `publiccodeYmlVersion: "0"
+description:
+  en-GB: &d {localisedName: GB, shortDescription: short}
+  en-US:
+    localisedName: US
+    <<: *d
+`,
+			name: "GB",
+			want: ValidationResults{
+				ValidationError{File: "", Key: "description.en-US.localisedName", Description: `set before a "<<" merge key that sets it too, write "<<" first`, Line: 5, Column: 1},
+			},
+		},
+		"key before a merged list": {
+			yaml: `publiccodeYmlVersion: "0"
+description:
+  en-GB: &d {localisedName: GB, shortDescription: short}
+  en-US: {localisedName: US, <<: [*d]}
+`,
+			want: ValidationResults{
+				ValidationError{File: "", Key: "description.en-US", Description: "wrong type for this field", Line: 4, Column: 1},
+				ValidationError{File: "", Key: "description.en-US.localisedName", Description: `set before a "<<" merge key that sets it too, write "<<" first`, Line: 4, Column: 1},
+			},
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			file, err := parser.ParseBytes([]byte(test.yaml), 0)
+			if err != nil {
+				t.Fatalf("unexpected parse error: %v", err)
+			}
+
+			v0 := &PublicCodeV0{}
+
+			got := decode([]byte(test.yaml), v0, file)
+			if got.Error() != test.want.Error() {
+				t.Errorf("got:\n%v\nwant:\n%v", got, test.want)
+			}
+
+			if test.name == "" {
+				return
+			}
+
+			desc := v0.Description["en-US"]
+			if desc.LocalisedName == nil || *desc.LocalisedName != test.name {
+				t.Errorf("got localisedName %v, want %q", desc.LocalisedName, test.name)
+			}
+
+			if desc.ShortDescription != "short" {
+				t.Errorf("got shortDescription %q, want the merged one", desc.ShortDescription)
+			}
+		})
+	}
+}
+
 func TestToURLLocalPath(t *testing.T) {
 	// toURL with a local file path should return a file:// URL.
 	u, err := toURL("./testdata/v0/valid/valid.yml")

@@ -818,11 +818,14 @@ func decode[T any](data []byte, publiccode *T, file *ast.File) (ve ValidationRes
 		}
 	}()
 
-	d := yaml.NewDecoder(bytes.NewReader(data), yaml.DisallowUnknownField())
+	// A key may override one brought in by a merge key. The parser has
+	// already rejected keys written twice in the same mapping, so the
+	// decoder only sees the duplicates that merge keys make.
+	d := yaml.NewDecoder(bytes.NewReader(data), yaml.DisallowUnknownField(), yaml.AllowDuplicateMapKey())
 
 	err := d.Decode(publiccode)
 	if err == nil {
-		return ve
+		return keysBeforeMergeErrors(file.Docs[0].Body)
 	}
 
 	// The decoder reports one unknown key at most and stops at the first
@@ -876,7 +879,7 @@ func decode[T any](data []byte, publiccode *T, file *ast.File) (ve ValidationRes
 		ve = append(ve, newValidationError("", err.Error()))
 	}
 
-	return ve
+	return append(ve, keysBeforeMergeErrors(file.Docs[0].Body)...)
 }
 
 func toURL(file string) (*url.URL, error) {

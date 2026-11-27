@@ -13,8 +13,9 @@ import (
 	"github.com/rivo/uniseg"
 )
 
-// bcp47KeyValidator is used solely by bcp47_keys to validate individual map keys
-// against the upstream bcp47_strict_language_tag built-in validator.
+// bcp47KeyValidator checks single values against the upstream
+// bcp47_strict_language_tag built-in validator: the map keys of bcp47_keys
+// and the hyphen form suggested for underscore language tags.
 var bcp47KeyValidator = validator.New(validator.WithRequiredStructEnabled())
 
 // Reference: https://github.com/jshttp/media-typer/

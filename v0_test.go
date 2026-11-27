@@ -585,7 +585,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "description", Description: "description must be a valid BCP 47 language", Line: 18, Column: 1},
 		},
 		"localisation_availableLanguages_invalid_bcp47.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.availableLanguages[0]", Description: "availableLanguages[0] must be a valid BCP 47 language", Line: 54, Column: 8},
+			ValidationError{File: "", Key: "localisation.availableLanguages[0]", Description: "availableLanguages[0] 'hr_HR' must be a valid BCP 47 language tag, use 'hr-HR'", Line: 54, Column: 8},
 		},
 
 		// misc

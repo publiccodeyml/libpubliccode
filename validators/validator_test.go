@@ -118,3 +118,49 @@ func TestTranslateFunc(t *testing.T) {
 		})
 	}
 }
+
+func TestLanguageTagSuggestsHyphenForm(t *testing.T) {
+	v := New()
+	trans := newTranslator(t)
+	_ = en_translations.RegisterDefaultTranslations(v, trans)
+
+	if err := RegisterLocalErrorMessages(v, trans); err != nil {
+		t.Fatalf("RegisterLocalErrorMessages returned error: %v", err)
+	}
+
+	type S struct {
+		Lang string `validate:"bcp47_strict_language_tag"`
+	}
+
+	for _, tc := range []struct {
+		lang string
+		want string
+	}{
+		{lang: "en_GB", want: "Lang 'en_GB' must be a valid BCP 47 language tag, use 'en-GB'"},
+		{lang: "zh_Hant_TW", want: "Lang 'zh_Hant_TW' must be a valid BCP 47 language tag, use 'zh-Hant-TW'"},
+		{lang: "en_XX_123456789", want: "Lang must be a valid BCP 47 language"},
+		{lang: "no such language", want: "Lang must be a valid BCP 47 language"},
+	} {
+		t.Run(tc.lang, func(t *testing.T) {
+			err := v.Struct(S{Lang: tc.lang})
+
+			var validationErrors validator.ValidationErrors
+			if !errors.As(err, &validationErrors) || len(validationErrors) != 1 {
+				t.Fatalf("expected one validation error, got %v", err)
+			}
+
+			if got := validationErrors[0].Translate(trans); got != tc.want {
+				t.Errorf("Translate() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRegisterLanguageTagHintAlreadyRegistered(t *testing.T) {
+	trans := newTranslator(t)
+	_ = trans.Add("bcp47_strict_language_tag_underscore", "already registered", false)
+
+	if registerLanguageTag(trans) == nil {
+		t.Error("expected error when the underscore hint is already registered")
+	}
+}

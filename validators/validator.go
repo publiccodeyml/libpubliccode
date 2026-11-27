@@ -245,9 +245,9 @@ func RegisterLocalErrorMessages(v *validator.Validate, trans ut.Translator) erro
 			translation: "{0} must be a valid ISO 3166-1 alpha-2 two-letter country code",
 		},
 		{
-			tag:         "bcp47_strict_language_tag",
-			override:    true,
-			translation: "{0} must be a valid BCP 47 language",
+			tag:             "bcp47_strict_language_tag",
+			customRegisFunc: registerLanguageTag,
+			customTransFunc: translateLanguageTag,
 		},
 		{
 			tag:         "bcp47_keys",
@@ -284,6 +284,39 @@ func registrationFunc(tag string, translation string, override bool) validator.R
 
 		return nil
 	}
+}
+
+func registerLanguageTag(ut ut.Translator) error {
+	if err := ut.Add("bcp47_strict_language_tag", "{0} must be a valid BCP 47 language", true); err != nil {
+		return fmt.Errorf("registering translation: %w", err)
+	}
+
+	if err := ut.Add(
+		"bcp47_strict_language_tag_underscore",
+		"{0} '{1}' must be a valid BCP 47 language tag, use '{2}'",
+		false,
+	); err != nil {
+		return fmt.Errorf("registering translation: %w", err)
+	}
+
+	return nil
+}
+
+// translateLanguageTag suggests the hyphen form of a POSIX style locale
+// such as en_GB when that form is a valid tag.
+func translateLanguageTag(ut ut.Translator, fe validator.FieldError) string {
+	val, _ := fe.Value().(string)
+
+	if hyphen := strings.ReplaceAll(val, "_", "-"); hyphen != val &&
+		bcp47KeyValidator.Var(hyphen, "bcp47_strict_language_tag") == nil {
+		t, _ := ut.T("bcp47_strict_language_tag_underscore", fe.Field(), val, hyphen)
+
+		return t
+	}
+
+	t, _ := ut.T("bcp47_strict_language_tag", fe.Field())
+
+	return t
 }
 
 func translateFunc(ut ut.Translator, fe validator.FieldError) string {

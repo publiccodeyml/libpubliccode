@@ -20,6 +20,10 @@ The tests in [`v1_test.go`](../v1_test.go) read `v1/invalid/`,
 They currently expect the same unsupported version error for every file.
 They do not validate v1 fields. `v1/valid/` is not read by these tests.
 
+`v0/invalid/stubbed-network/` holds files that a single test parses
+through a stubbed HTTP transport, because the real network would give
+host dependent errors. The globs don't read it.
+
 The globs only read YAML files directly inside each listed directory.
 The v0 `no-network/` directories have separate tests. The v1 tests do not
 read their `no-network/` subdirectories.

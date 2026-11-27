@@ -167,13 +167,30 @@ func (p *Parser) toAbsoluteURL(file string, baseURL *url.URL, network bool) *url
 		return uri
 	}
 
-	// We always pass the computed base URL here, with a fallback to the cwd,
-	// so baseURL won't be nil. It'd be a programming mistake in case it is, so
-	// it'll be good to crash here.
+	// A stream whose url has no known raw root has no base URL.
+	if baseURL == nil {
+		return nil
+	}
+
 	u := *baseURL
 	u.Path = path.Join(u.Path, file)
 
 	return &u
+}
+
+// resolveFile runs toAbsoluteURL and adds a warning to vr when file is a
+// relative path with no base URL to resolve it against, so the user knows
+// it was not checked.
+func (p *Parser) resolveFile(key, file string, baseURL *url.URL, network bool, vr *ValidationResults) *url.URL {
+	u := p.toAbsoluteURL(file, baseURL, network)
+	if u == nil && baseURL == nil {
+		*vr = append(*vr, newValidationWarningf(
+			key, "'%s' not checked: the raw files of the url repository can't be located, "+
+				"set a base URL to check relative paths", file,
+		))
+	}
+
+	return u
 }
 
 // fileExists returns true if the file resource exists.

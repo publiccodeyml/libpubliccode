@@ -523,29 +523,23 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 		currentBaseURL = &u
 	}
 
-	// Still no base URL: we parsed from a stream, try to use the publiccode.yml's `url` field
+	// Still no base URL: we parsed from a stream, try to use the publiccode.yml's `url` field.
+	// go-vcsurl only knows some forges, so the raw root may stay unknown. Only
+	// relative paths need it: they stay unchecked, with a warning, and every
+	// other key is still validated.
+	rawRootUnknown := false
+
 	if currentBaseURL == nil && !p.disableNetwork && publiccode.Url() != nil {
 		rawRoot, err := p.getRawRoot((*url.URL)(publiccode.Url()))
 		if err != nil {
-			line, column := getPositionInFile("url", file)
-
-			ve = append(ve, ValidationError{
-				Key:         "url",
-				Description: fmt.Sprintf("failed to get raw URL for code repository at %s: %s", publiccode.Url(), err),
-				Line:        line,
-				Column:      column,
-			}.withCause(err))
-
-			// Return early because proceeding with no base URL would result in a lot
-			// of duplicate errors stemming from its absence.
-			return asPublicCode(publiccode), ve
+			rawRootUnknown = true
+		} else {
+			currentBaseURL = rawRoot
 		}
-
-		currentBaseURL = rawRoot
 	}
 
 	// Still no base URL: DisableNetwork is true, use the current working directory as a fallback
-	if currentBaseURL == nil {
+	if currentBaseURL == nil && !rawRootUnknown {
 		cwd, err := os.Getwd()
 		if err != nil {
 			ve = append(ve, newValidationErrorf("", "no baseURL set and failed to get working directory: %s", err))

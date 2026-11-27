@@ -56,7 +56,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		if err := isRepositoryPathOrURL(*publiccodev0.Logo, "logo"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
-			u := parser.toAbsoluteURL(*publiccodev0.Logo, baseURL, network)
+			u := parser.resolveFile("logo", *publiccodev0.Logo, baseURL, network, &vr)
 			if u != nil {
 				validLogo, err := parser.validLogo(*u, network)
 				if !validLogo {
@@ -75,7 +75,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		if err := isRepositoryPathOrURL(*publiccodev0.MonochromeLogo, "monochromeLogo"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
-			u := parser.toAbsoluteURL(*publiccodev0.MonochromeLogo, baseURL, network)
+			u := parser.resolveFile("monochromeLogo", *publiccodev0.MonochromeLogo, baseURL, network, &vr)
 			if u != nil {
 				validLogo, err := parser.validLogo(*u, network)
 				if !validLogo {
@@ -153,7 +153,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		if _, err := isRelativePathOrURL(*publiccodev0.Legal.AuthorsFile, "legal.authorsFile"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
-			u := parser.toAbsoluteURL(*publiccodev0.Legal.AuthorsFile, baseURL, network)
+			u := parser.resolveFile("legal.authorsFile", *publiccodev0.Legal.AuthorsFile, baseURL, network, &vr)
 			if u != nil {
 				exists, err := parser.fileExists(*u, network)
 				if !exists {
@@ -229,7 +229,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 			if err := isRepositoryPathOrURL(v, keyName); err != nil {
 				vr = append(vr, err)
 			} else if !parser.disableExternalChecks {
-				u := parser.toAbsoluteURL(v, baseURL, network)
+				u := parser.resolveFile(keyName, v, baseURL, network, &vr)
 				if u != nil {
 					isImage, err := parser.isImageFile(*u, network)
 					if !isImage {
@@ -386,7 +386,7 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 		if _, err := isRelativePathOrURL(*publiccodev1.Logo, "logo"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
-			u := parser.toAbsoluteURL(*publiccodev1.Logo, baseURL, network)
+			u := parser.resolveFile("logo", *publiccodev1.Logo, baseURL, network, &vr)
 			if u != nil {
 				validLogo, err := parser.validLogo(*u, network)
 				if !validLogo {
@@ -445,7 +445,7 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 			if _, err := isRelativePathOrURL(v, keyName); err != nil {
 				vr = append(vr, err)
 			} else if !parser.disableExternalChecks {
-				u := parser.toAbsoluteURL(v, baseURL, network)
+				u := parser.resolveFile(keyName, v, baseURL, network, &vr)
 				if u != nil {
 					isImage, err := parser.isImageFile(*u, network)
 					if !isImage {

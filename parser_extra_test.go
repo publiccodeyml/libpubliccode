@@ -3,6 +3,7 @@ package publiccode
 import (
 	"bytes"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -171,7 +172,7 @@ func TestParseStreamWithBaseURL(t *testing.T) {
 
 func TestParseStreamNetworkURLUnknownVCS(t *testing.T) {
 	// With DisableNetwork=false, no BaseURL, and a URL from an unknown VCS host,
-	// vcsurl.GetRawRoot fails and parseStream returns early before any network checks.
+	// vcsurl.GetRawRoot fails and only relative paths stay unchecked.
 	p, _ := NewParser(ParserConfig{DisableNetwork: false})
 	yaml := "publiccodeYmlVersion: \"0\"\nurl: \"https://example.com/org/repo.git\"\n"
 	_, _ = p.ParseStream(strings.NewReader(yaml))
@@ -356,5 +357,64 @@ func TestParseStreamKeepsByteOrderMarkInValues(t *testing.T) {
 	}
 	if name := v0.Name; name != "\ufeffMedusa" {
 		t.Errorf("name = %q, want %q", name, "\ufeffMedusa")
+	}
+}
+
+// go-vcsurl can't map every forge to raw files. Parsing a stream with no
+// base URL must still check every key and leave only relative paths
+// unchecked.
+func TestParseStreamURLWithUnknownRawRoot(t *testing.T) {
+	data, err := os.ReadFile("testdata/v0/invalid/stubbed-network/url_unknown_raw_root.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const repo = "https://git.example.org/~owner/repo"
+
+	p, err := NewParser(ParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var requests []string
+
+	p.client.Transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		requests = append(requests, r.URL.String())
+
+		// Only the repository exists: the GitLab and Gitea probes of
+		// go-vcsurl find nothing, so the raw root stays unknown.
+		status := http.StatusNotFound
+		if r.URL.String() == repo || strings.HasPrefix(r.URL.String(), repo+"/info/refs") {
+			status = http.StatusOK
+		}
+
+		return &http.Response{
+			StatusCode: status,
+			Status:     http.StatusText(status),
+			Header:     make(http.Header),
+			Body:       io.NopCloser(strings.NewReader("")),
+			Request:    r,
+		}, nil
+	})
+
+	pc, err := p.ParseStream(bytes.NewReader(data))
+	if pc == nil {
+		t.Fatal("expected a parsed document")
+	}
+
+	want := ValidationResults{
+		ValidationError{Key: "developmentStatus", Description: "developmentStatus must be one of the following: \"concept\", \"development\", \"beta\", \"stable\" or \"obsolete\"", Line: 16, Column: 1},
+		ValidationWarning{Key: "logo", Description: "'img/logo.svg' not checked: the raw files of the url repository can't be located, set a base URL to check relative paths", Line: 18, Column: 1},
+		ValidationWarning{Key: "description.en-GB.screenshots[0]", Description: "'img/screen.png' not checked: the raw files of the url repository can't be located, set a base URL to check relative paths", Line: 42, Column: 9},
+	}
+
+	if !reflect.DeepEqual(err, want) {
+		t.Fatalf("unexpected diagnostics:\n got %#v\nwant %#v", err, want)
+	}
+
+	for _, u := range requests {
+		if strings.Contains(u, "img/") {
+			t.Errorf("relative path fetched: %s", u)
+		}
 	}
 }

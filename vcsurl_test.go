@@ -98,3 +98,50 @@ func TestConcurrentParserNetworkPolicies(t *testing.T) {
 		t.Fatalf("got %d requests with unexpected User-Agent", got)
 	}
 }
+
+// Publishers write the url key with a trailing slash or a ".git" suffix. Both
+// must give the same raw root as the plain repository URL.
+func TestGetRawRootTrimsRepositoryURL(t *testing.T) {
+	p, err := NewParser(ParserConfig{Branch: "main"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	p.client.Transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		t.Errorf("unexpected request: %s", r.URL)
+
+		return nil, http.ErrNotSupported
+	})
+
+	tests := []struct {
+		url  string
+		want string
+	}{
+		{"https://github.com/owner/repo", "https://raw.githubusercontent.com/owner/repo/main/"},
+		{"https://github.com/owner/repo/", "https://raw.githubusercontent.com/owner/repo/main/"},
+		{"https://github.com/owner/repo.git/", "https://raw.githubusercontent.com/owner/repo/main/"},
+		{"https://gitlab.com/owner/repo.git", "https://gitlab.com/owner/repo/-/raw/main/"},
+		{"https://gitlab.com/group/sub/repo/", "https://gitlab.com/group/sub/repo/-/raw/main/"},
+		{"https://gitlab.com/owner/repo.git/", "https://gitlab.com/owner/repo/-/raw/main/"},
+		{"https://bitbucket.org/owner/repo.git", "https://bitbucket.org/owner/repo/raw/main/"},
+		{"https://bitbucket.org/owner/repo/", "https://bitbucket.org/owner/repo/raw/main/"},
+	}
+
+	for _, tt := range tests {
+		u, err := url.Parse(tt.url)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		root, err := p.getRawRoot(u)
+		if err != nil {
+			t.Errorf("getRawRoot(%s): %v", tt.url, err)
+
+			continue
+		}
+
+		if got := root.String(); got != tt.want {
+			t.Errorf("getRawRoot(%s) = %s, want %s", tt.url, got, tt.want)
+		}
+	}
+}

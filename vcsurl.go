@@ -3,6 +3,7 @@ package publiccode
 import (
 	"fmt"
 	"net/url"
+	"strings"
 	"sync"
 
 	"github.com/alranel/go-vcsurl/v2"
@@ -35,10 +36,22 @@ func (p *Parser) isRepo(u *url.URL) bool {
 	return vcsurl.IsRepo(u)
 }
 
+// repositoryURL drops a trailing slash and a ".git" suffix from a repository
+// URL. go-vcsurl builds the raw root by appending to the URL and strips
+// ".git" only for some forges, so "https://gitlab.com/owner/repo.git" or
+// "https://github.com/owner/repo/" would point at the wrong place.
+func repositoryURL(u *url.URL) *url.URL {
+	trimmed := *u
+	trimmed.Path = strings.TrimSuffix(strings.TrimRight(u.Path, "/"), ".git")
+	trimmed.RawPath = ""
+
+	return &trimmed
+}
+
 func (p *Parser) getRawRoot(u *url.URL) (*url.URL, error) {
 	defer p.useVCSClient()()
 
-	root, err := vcsurl.GetRawRoot(u, p.branch)
+	root, err := vcsurl.GetRawRoot(repositoryURL(u), p.branch)
 	if err != nil {
 		return nil, fmt.Errorf("resolving repository root: %w", err)
 	}

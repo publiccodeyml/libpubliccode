@@ -256,3 +256,59 @@ func TestRunExtraArgumentsNamedOnStderr(t *testing.T) {
 		t.Errorf("expected the extra arguments on stderr, got %q", stderr)
 	}
 }
+
+// TestRunFlagsReachTheParser runs each file without and with one flag, so
+// the exit code changes only if the flag reaches the parser. The cases work
+// offline: the address filter refuses 127.0.0.1 before connecting.
+func TestRunFlagsReachTheParser(t *testing.T) {
+	tests := map[string]struct {
+		file    string
+		base    []string
+		flag    func(emptyDir string) []string
+		without int
+		with    int
+	}{
+		"-no-external-checks skips a missing logo": {
+			file:    "../testdata/v0/invalid/logo_missing_file.yml",
+			base:    []string{"-no-network"},
+			flag:    func(string) []string { return []string{"-no-external-checks"} },
+			without: 1,
+			with:    0,
+		},
+		"-path looks for the logo in another directory": {
+			file:    "../testdata/v0/valid/no-network/valid.yml",
+			base:    []string{"-no-network"},
+			flag:    func(emptyDir string) []string { return []string{"-path", emptyDir} },
+			without: 0,
+			with:    1,
+		},
+		"-no-network skips the repository check": {
+			file:    "../testdata/v0/invalid/network/url_loopback.yml",
+			flag:    func(string) []string { return []string{"-no-network"} },
+			without: 1,
+			with:    0,
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			withFlag := append(append([]string{}, test.base...), test.flag(t.TempDir())...)
+
+			for _, run := range []struct {
+				args []string
+				want int
+			}{
+				{append(append([]string{}, test.base...), test.file), test.without},
+				{append(withFlag, test.file), test.with},
+			} {
+				code, stdout, stderr := runCLI(t, run.args...)
+				if code != run.want {
+					t.Errorf(
+						"%v: expected exit code %d, got %d\nstdout: %s\nstderr: %s",
+						run.args, run.want, code, stdout, stderr,
+					)
+				}
+			}
+		})
+	}
+}

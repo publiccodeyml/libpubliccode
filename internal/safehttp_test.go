@@ -100,22 +100,51 @@ func TestResponseSizeLimitOnRead(t *testing.T) {
 	}
 }
 
+// closeRecorder records whether the transport closed the body it got.
+type closeRecorder struct {
+	io.Reader
+
+	closed bool
+}
+
+func (c *closeRecorder) Close() error {
+	c.closed = true
+
+	return nil
+}
+
 func TestResponseSizeLimitOnContentLength(t *testing.T) {
-	// Advertised Content-Length over the limit must be rejected up front.
+	// An advertised Content-Length over the limit drops the body up front
+	// and fails the first read, but keeps the status readable.
+	body := &closeRecorder{Reader: strings.NewReader("small")}
 	transport := &safeTransport{
 		base: roundTripFunc(func(_ *http.Request) (*http.Response, error) {
-			return newResponse("small", 1000), nil
+			resp := newResponse("", 1000)
+			resp.Body = body
+
+			return resp, nil
 		}),
 		max: 10,
 	}
 
 	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://example.com", nil)
 	resp, err := transport.RoundTrip(req)
-	if resp != nil {
-		defer resp.Body.Close()
+	if err != nil {
+		t.Fatalf("unexpected transport error: %v", err)
 	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusOK)
+	}
+	if !body.closed {
+		t.Error("the over-limit body was not closed")
+	}
+
+	_, err = io.ReadAll(resp.Body)
 	if !errors.Is(err, ErrResponseTooLarge) {
-		t.Errorf("expected ErrResponseTooLarge from Content-Length check, got: %v", err)
+		t.Errorf("expected ErrResponseTooLarge while reading, got: %v", err)
 	}
 }
 

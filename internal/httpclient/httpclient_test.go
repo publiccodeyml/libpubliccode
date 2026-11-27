@@ -7,8 +7,12 @@ import (
 	"net/http/httptest"
 	neturl "net/url"
 	"slices"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
+
+	netutil "github.com/publiccodeyml/libpubliccode/v5/internal"
 )
 
 type step struct {
@@ -379,5 +383,104 @@ func TestGetTransportErrorOmitsURL(t *testing.T) {
 	}
 	if err.Error() != errDial.Error() {
 		t.Errorf("err = %q, want only the cause %q", err, errDial)
+	}
+}
+
+// sizedServer answers 200 with size bytes, advertising the length when
+// withLength is set, and reports how many bytes the client read.
+func sizedServer(t *testing.T, size int, withLength bool) (string, func() int) {
+	t.Helper()
+
+	var (
+		mu   sync.Mutex
+		sent int
+	)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if withLength {
+			w.Header().Set("Content-Length", strconv.Itoa(size))
+		}
+
+		chunk := make([]byte, 32<<10)
+
+		for written := 0; written < size; {
+			n, err := w.Write(chunk[:min(len(chunk), size-written)])
+			written += n
+
+			mu.Lock()
+			sent += n
+			mu.Unlock()
+
+			if err != nil {
+				return
+			}
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	return srv.URL, func() int {
+		srv.Close()
+
+		mu.Lock()
+		defer mu.Unlock()
+
+		return sent
+	}
+}
+
+func TestCheckDoesNotReadTheBody(t *testing.T) {
+	const size = 64 << 20
+
+	for _, withLength := range []bool{true, false} {
+		t.Run(strconv.FormatBool(withLength), func(t *testing.T) {
+			url, sent := sizedServer(t, size, withLength)
+
+			if err := New(nil).Check(url, nil); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			if n := sent(); n >= size {
+				t.Errorf("server sent all %d bytes, want the check to stop at the status", n)
+			}
+		})
+	}
+}
+
+func TestCheckReturnsTheStatusErrors(t *testing.T) {
+	c, url, _ := newClient(t, step{status: http.StatusNotFound})
+
+	if err := c.Check(url, nil); !errors.Is(err, ErrNotFound) {
+		t.Errorf("err = %v, want ErrNotFound", err)
+	}
+
+	c, url, _ = newClient(t, step{status: http.StatusInternalServerError})
+
+	if err := c.Check(url, nil); !errors.Is(err, ErrUnexpectedStatus) {
+		t.Errorf("err = %v, want ErrUnexpectedStatus", err)
+	}
+}
+
+func TestCheckRetriesOnRateLimit(t *testing.T) {
+	c, url, waits := newClient(t, step{status: http.StatusTooManyRequests, retryAfter: "2"})
+
+	if err := c.Check(url, nil); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if !slices.Equal(*waits, []time.Duration{2 * time.Second}) {
+		t.Errorf("waits = %v, want [2s]", *waits)
+	}
+}
+
+func TestGetKeepsTheSizeCap(t *testing.T) {
+	for _, withLength := range []bool{true, false} {
+		t.Run(strconv.FormatBool(withLength), func(t *testing.T) {
+			url, _ := sizedServer(t, int(netutil.MaxResponseBytes)+1, withLength)
+
+			_, err := New(netutil.SafeHTTPClient(time.Minute, true)).Get(url, nil)
+			if !errors.Is(err, netutil.ErrResponseTooLarge) {
+				t.Errorf("err = %v, want ErrResponseTooLarge", err)
+			}
+		})
 	}
 }

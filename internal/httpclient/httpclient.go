@@ -75,6 +75,38 @@ func (c *Client) Get(url string, headers map[string]string) ([]byte, error) {
 // GetWithContext is Get with a context. The request and the waits between
 // retries stop when ctx is cancelled or reaches its deadline.
 func (c *Client) GetWithContext(ctx context.Context, url string, headers map[string]string) ([]byte, error) {
+	resp, err := c.fetch(ctx, url, headers)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("reading the body: %w", err)
+	}
+
+	return body, nil
+}
+
+// Check sends a GET to url and returns the same errors as Get, but closes
+// the body once the status is known instead of reading it. A reachable
+// resource costs the headers only, whatever its size.
+func (c *Client) Check(url string, headers map[string]string) error {
+	resp, err := c.fetch(context.Background(), url, headers)
+	if err != nil {
+		return err
+	}
+
+	_ = resp.Body.Close()
+
+	return nil
+}
+
+// fetch sends the request, retries the rate limited ones and returns a
+// response with a 2xx status. The caller closes its body.
+func (c *Client) fetch(ctx context.Context, url string, headers map[string]string) (*http.Response, error) {
 	blind := 0
 
 	for attempt := 1; ; attempt++ {
@@ -85,7 +117,13 @@ func (c *Client) GetWithContext(ctx context.Context, url string, headers map[str
 
 		wait, told, retry := c.retryAfter(resp)
 		if !retry {
-			return read(resp)
+			if err := checkStatus(resp); err != nil {
+				_ = resp.Body.Close()
+
+				return nil, err
+			}
+
+			return resp, nil
 		}
 
 		_ = resp.Body.Close()
@@ -235,22 +273,15 @@ func sleepWithContext(ctx context.Context, wait time.Duration) error {
 	}
 }
 
-func read(resp *http.Response) ([]byte, error) {
-	defer func() { _ = resp.Body.Close() }()
-
+func checkStatus(resp *http.Response) error {
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
-		return nil, ErrNotFound
+		return ErrNotFound
 	case resp.StatusCode == http.StatusForbidden:
-		return nil, ErrForbidden
+		return ErrForbidden
 	case resp.StatusCode < 200 || resp.StatusCode > 299:
-		return nil, fmt.Errorf("%w %s", ErrUnexpectedStatus, resp.Status)
+		return fmt.Errorf("%w %s", ErrUnexpectedStatus, resp.Status)
 	}
 
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("reading the body: %w", err)
-	}
-
-	return body, nil
+	return nil
 }

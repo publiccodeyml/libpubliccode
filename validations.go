@@ -103,8 +103,9 @@ func getHeaderFromDomain(domain Domain, url string) map[string]string {
 }
 
 // isReachable checks whether the URL resource is reachable.
-// An URL resource is reachable if it returns HTTP 200. The error gives the
-// cause and does not name the URL: callers name it.
+// An URL resource is reachable if it returns HTTP 200. Only the status
+// counts, so the body is not downloaded. The error gives the cause and does
+// not name the URL: callers name it.
 func (p *Parser) isReachable(u url.URL) (bool, error) {
 	// Don't check if we are running in WASM because we'd most likely
 	// fail due to CORS errors.
@@ -122,7 +123,7 @@ func (p *Parser) isReachable(u url.URL) (bool, error) {
 		return err == nil, err
 	}
 
-	_, err := p.httpclient.Get(key, getHeaderFromDomain(p.domain, key))
+	err := p.httpclient.Check(key, getHeaderFromDomain(p.domain, key))
 	if err != nil {
 		err = fmt.Errorf("%w", err)
 	}

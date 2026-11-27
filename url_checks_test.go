@@ -151,3 +151,62 @@ func TestParseChecksURLsAgainOnTheNextParse(t *testing.T) {
 		t.Errorf("/docs requested %d times in two parses, want 2", n)
 	}
 }
+
+func TestParseChecksLargeFilesWithoutDownloadingThem(t *testing.T) {
+	const size = 25 << 20
+
+	var mu sync.Mutex
+
+	sent := map[string]int{}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/docs", "/shot.png":
+			w.Header().Set("Content-Length", strconv.Itoa(size))
+		case "/api-docs":
+			// No Content-Length: the size is only known by reading.
+		default:
+			return
+		}
+
+		chunk := make([]byte, 32<<10)
+
+		for written := 0; written < size; {
+			n, err := w.Write(chunk)
+			written += n
+
+			mu.Lock()
+			sent[r.URL.Path] += n
+			mu.Unlock()
+
+			if err != nil {
+				return
+			}
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	p, err := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true, BaseURL: "file:///tmp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = p.ParseStream(strings.NewReader(v0ManifestWithLanguages(srv.URL, []string{"en"})))
+
+	for _, key := range []string{"documentation", "apiDocumentation", "screenshots[0]"} {
+		if err != nil && strings.Contains(err.Error(), "description.en."+key+":") {
+			t.Errorf("diagnostic for %s: %v", key, err)
+		}
+	}
+
+	srv.Close()
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	for _, path := range []string{"/docs", "/api-docs", "/shot.png"} {
+		if sent[path] >= size {
+			t.Errorf("%s sent all %d bytes, want the check to stop at the status", path, sent[path])
+		}
+	}
+}

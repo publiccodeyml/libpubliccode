@@ -157,6 +157,13 @@ func (l *limitedBody) Close() error {
 	return l.body.Close() //nolint:wrapcheck // transparent pass-through of the wrapped body
 }
 
+// tooLargeBody stands in for a body whose Content-Length is over the limit.
+type tooLargeBody struct{}
+
+func (tooLargeBody) Read([]byte) (int, error) { return 0, ErrResponseTooLarge }
+
+func (tooLargeBody) Close() error { return nil }
+
 // safeTransport wraps a base RoundTripper enforcing the response size limit.
 // Non-public addresses are blocked one layer below: by the dialer for direct
 // requests and by proxyTransport for requests sent through a proxy.
@@ -171,11 +178,14 @@ func (t *safeTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 
-	// Reject early when the server advertises an over-limit Content-Length.
+	// When the server advertises an over-limit Content-Length, drop the
+	// body before any of it arrives and fail the first read. The status
+	// stays readable, so a reachability check still passes.
 	if resp.ContentLength > t.max {
 		_ = resp.Body.Close()
+		resp.Body = tooLargeBody{}
 
-		return nil, ErrResponseTooLarge
+		return resp, nil
 	}
 
 	resp.Body = &limitedBody{body: resp.Body, max: t.max}

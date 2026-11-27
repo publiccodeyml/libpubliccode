@@ -333,6 +333,12 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 
 	file, err := parser.Parse(tokens, 0)
 	if err != nil {
+		// Point users who supplied an HTML page to the raw file URL
+		// instead of reporting a YAML syntax error.
+		if htmlErr := htmlPageError(b); htmlErr != nil {
+			return nil, ValidationResults{htmlErr}
+		}
+
 		if se, ok := errors.AsType[*yaml.SyntaxError](err); ok {
 			line := 0
 			if tok := se.GetToken(); tok != nil {
@@ -356,6 +362,10 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 
 	if len(file.Docs) > 1 {
 		return nil, ValidationResults{newValidationError("", "multiple YAML documents in one file are not supported")}
+	}
+
+	if err := notMappingError(file.Docs[0].Body, b); err != nil {
+		return nil, ValidationResults{err}
 	}
 
 	// Decoding copies the value at each alias, so check how much the

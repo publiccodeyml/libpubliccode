@@ -592,6 +592,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"aliases_nested.yml": ValidationResults{
 			ValidationError{File: "", Key: "zl7", Description: "YAML aliases expand to more than 10000 nodes", Line: 61, Column: 16},
 		},
+		"nesting_too_deep.yml": ValidationResults{
+			ValidationError{File: "", Key: "", Description: "YAML collections nest deeper than 100 levels", Line: 6, Column: 106},
+		},
 		"file_encoding.yml": ValidationResults{ValidationError{File: "", Key: "", Description: "Invalid UTF-8", Line: 0, Column: 0}},
 		"invalid_yaml.yml":  ValidationResults{ValidationError{File: "", Key: "", Description: "value is not allowed in this context. map key-value is pre-defined", Line: 38, Column: 1}},
 		"mostly_empty.yml": ValidationResults{

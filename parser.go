@@ -24,6 +24,7 @@ import (
 	en_translations "github.com/go-playground/validator/v10/translations/en"
 	yaml "github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/ast"
+	"github.com/goccy/go-yaml/lexer"
 	"github.com/goccy/go-yaml/parser"
 	urlutil "github.com/publiccodeyml/libpubliccode/v5/internal"
 	"github.com/publiccodeyml/libpubliccode/v5/internal/httpclient"
@@ -314,7 +315,23 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 
 	// Parse the YAML into an AST so we can look up line/column positions and
 	// detect structural issues (multi-document, empty file, syntax errors).
-	file, err := parser.ParseBytes(b, 0)
+	tokens := lexer.Tokenize(string(b))
+
+	// The parser takes memory quadratic in the nesting depth, so check the
+	// depth on the tokens before parsing them. Parse reports invalid tokens
+	// before it builds anything.
+	if tokens.InvalidToken() == nil {
+		if tk := findNestingOverflow(tokens); tk != nil {
+			return nil, ValidationResults{ValidationError{
+				Key:         "",
+				Description: fmt.Sprintf("YAML collections nest deeper than %d levels", maxNestingDepth),
+				Line:        tk.Position.Line,
+				Column:      tk.Position.Column,
+			}}
+		}
+	}
+
+	file, err := parser.Parse(tokens, 0)
 	if err != nil {
 		if se, ok := errors.AsType[*yaml.SyntaxError](err); ok {
 			line := 0

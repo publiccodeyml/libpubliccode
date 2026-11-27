@@ -97,7 +97,7 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 
 		// supports
 		"supports_unknown_alias.yml": ValidationResults{
-			ValidationError{File: "", Key: "supports[0].id", Description: "id contains an unknown alias (see https://github.com/publiccodeyml/publiccode.yml/blob/main/docs/standard/aliases-list.rst)", Line: 17, Column: 5},
+			ValidationError{File: "", Key: "supports[0].id", Description: "id contains an unknown alias (see https://publiccodeyml.github.io/v0/aliases-list.html)", Line: 17, Column: 5},
 		},
 	}
 
@@ -302,7 +302,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 
 		// categories
-		"categories_invalid.yml": ValidationResults{ValidationError{File: "", Key: "categories[0]", Description: "categories[0] must be a valid category (see https://github.com/publiccodeyml/publiccode.yml/blob/main/docs/standard/categories-list.rst)", Line: 13, Column: 5}},
+		"categories_invalid.yml": ValidationResults{ValidationError{File: "", Key: "categories[0]", Description: "categories[0] must be a valid category (see https://publiccodeyml.github.io/v0/categories-list.html)", Line: 13, Column: 5}},
 
 		// usedBy
 		"usedBy_wrong_type.yml": ValidationResults{
@@ -381,7 +381,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "intendedAudience.unsupportedCountries", Description: "wrong type for this field", Line: 19, Column: 1},
 		},
 		"intendedAudience_scope_invalid_scope.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience.scope[0]", Description: "scope[0] must be a valid scope (see https://github.com/publiccodeyml/publiccode.yml/blob/main/docs/standard/scope-list.rst)", Line: 20, Column: 9},
+			ValidationError{File: "", Key: "intendedAudience.scope[0]", Description: "scope[0] must be a valid scope (see https://publiccodeyml.github.io/v0/scope-list.html)", Line: 20, Column: 9},
 		},
 		"intendedAudience_scope_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "intendedAudience.scope", Description: "wrong type for this field", Line: 19, Column: 1},

@@ -194,11 +194,11 @@ func RegisterLocalErrorMessages(v *validator.Validate, trans ut.Translator) erro
 		},
 		{
 			tag:         "is_category_v0",
-			translation: "{0} must be a valid category (see https://github.com/publiccodeyml/publiccode.yml/blob/main/docs/standard/categories-list.rst)", //nolint:lll // long URL in message
+			translation: "{0} must be a valid category (see https://publiccodeyml.github.io/v0/categories-list.html)", //nolint:lll // long URL in message
 		},
 		{
 			tag:         "is_scope_v0",
-			translation: "{0} must be a valid scope (see https://github.com/publiccodeyml/publiccode.yml/blob/main/docs/standard/scope-list.rst)", //nolint:lll // long URL in message
+			translation: "{0} must be a valid scope (see https://publiccodeyml.github.io/v0/scope-list.html)", //nolint:lll // long URL in message
 		},
 		{
 			tag: "supports_id",
@@ -213,7 +213,7 @@ func RegisterLocalErrorMessages(v *validator.Validate, trans ut.Translator) erro
 
 				if err := ut.Add(
 					"supports_id_unknown_alias",
-					"{0} contains an unknown alias (see https://github.com/publiccodeyml/publiccode.yml/blob/main/docs/standard/aliases-list.rst)", //nolint:lll // long URL in message
+					"{0} contains an unknown alias (see https://publiccodeyml.github.io/v0/aliases-list.html)", //nolint:lll // long URL in message
 					false,
 				); err != nil {
 					return fmt.Errorf("registering translation: %w", err)

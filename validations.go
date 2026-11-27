@@ -116,12 +116,34 @@ func (p *Parser) isReachable(u url.URL) (bool, error) {
 		return false, errMissingURLScheme
 	}
 
-	_, err := p.httpclient.Get(u.String(), getHeaderFromDomain(p.domain, u.String()))
-	if err != nil {
-		return false, fmt.Errorf("%w", err)
+	key := u.String()
+
+	if err, ok := p.urlChecks[key]; ok {
+		return err == nil, err
 	}
 
-	return true, nil
+	_, err := p.httpclient.Get(key, getHeaderFromDomain(p.domain, key))
+	if err != nil {
+		err = fmt.Errorf("%w", err)
+	}
+
+	if p.urlChecks != nil {
+		p.urlChecks[key] = err
+	}
+
+	return err == nil, err
+}
+
+// withURLChecks returns a copy of p that checks each URL once, so the keys
+// of one document that name the same URL, like the documentation of each
+// description language, send one request. The copy lives for one
+// validation only: p is shared across goroutines and remote content changes
+// between parses.
+func (p *Parser) withURLChecks() *Parser {
+	parser := *p
+	parser.urlChecks = make(map[string]error)
+
+	return &parser
 }
 
 // toAbsoluteURL turns the passed string into an URL, trying to resolve

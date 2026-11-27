@@ -112,6 +112,11 @@ type Parser struct {
 	baseURL               *url.URL
 	client                *http.Client
 	httpclient            *httpclient.Client
+
+	// urlChecks keeps the outcome of each isReachable call by URL. It is nil
+	// on the Parser callers share and set on the copy that validates the
+	// fields of one document. See withURLChecks.
+	urlChecks map[string]error
 }
 
 // Domain is a single code hosting service.

@@ -24,6 +24,8 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		return fmt.Errorf("internal: expected *PublicCodeV0, got %T", publiccode) //nolint:err113 // dynamic type name
 	}
 
+	parser = parser.withURLChecks()
+
 	var vr ValidationResults
 
 	checksNetwork := network && !parser.disableExternalChecks
@@ -351,6 +353,8 @@ func validateFieldsV1(publiccode PublicCode, parser *Parser, network bool, baseU
 	if !ok {
 		return fmt.Errorf("internal: expected *PublicCodeV1, got %T", publiccode) //nolint:err113 // dynamic type name
 	}
+
+	parser = parser.withURLChecks()
 
 	var vr ValidationResults
 

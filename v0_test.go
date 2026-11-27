@@ -295,10 +295,11 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 
 		// platforms
-		"platforms_missing.yml": ValidationResults{ValidationError{File: "", Key: "platforms", Description: "platforms must contain more than 0 items", Line: 1, Column: 1}},
+		"platforms_missing.yml": ValidationResults{ValidationError{File: "", Key: "platforms", Description: "platforms is a required field", Line: 1, Column: 1}},
+		"platforms_empty.yml":   ValidationResults{ValidationError{File: "", Key: "platforms", Description: "platforms must contain more than 0 items", Line: 6, Column: 1}},
 		"platforms_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "platforms", Description: "wrong type for this field", Line: 9, Column: 1},
-			ValidationError{File: "", Key: "platforms", Description: "platforms must contain more than 0 items", Line: 9, Column: 1},
+			ValidationError{File: "", Key: "platforms", Description: "platforms is a required field", Line: 9, Column: 1},
 		},
 
 		// categories
@@ -392,12 +393,16 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"description_invalid_language.yml": ValidationResults{
 			ValidationError{File: "", Key: "description", Description: "description must be a valid BCP 47 language", Line: 18, Column: 1},
 		},
+		"description_missing.yml": ValidationResults{ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 1, Column: 1}},
+		"description_empty.yml": ValidationResults{
+			ValidationError{File: "", Key: "description", Description: "description must contain more than 0 items", Line: 16, Column: 1},
+		},
 		"description_en_features_empty.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.features", Description: "features must contain more than 0 items", Line: 39, Column: 5},
 		},
 		"description_en_localisedName_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.localisedName", Description: "wrong type for this field", Line: 21, Column: 1},
-			ValidationError{File: "", Key: "description", Description: "description must contain more than 0 items", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 18, Column: 1},
 		},
 		"description_en_genericName_too_long.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.genericName", Description: "genericName must be a maximum of 35 characters in length", Line: 22, Column: 5},
@@ -424,7 +429,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"description_en_documentation_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.documentation", Description: "wrong type for this field", Line: 25, Column: 1},
-			ValidationError{File: "", Key: "description", Description: "description must contain more than 0 items", Line: 20, Column: 1},
+			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 20, Column: 1},
 		},
 		"description_en_apiDocumentation_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "apiDocumentation must be an HTTP URL", Line: 41, Column: 5},
@@ -432,7 +437,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"description_en_apiDocumentation_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "wrong type for this field", Line: 43, Column: 1},
-			ValidationError{File: "", Key: "description", Description: "description must contain more than 0 items", Line: 20, Column: 1},
+			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 20, Column: 1},
 		},
 		"description_en_screenshots_missing_file.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.screenshots[0]", Description: "'no_such_file.png' is not an image: no such file: " + cwd + "/testdata/v0/invalid/no_such_file.png", Line: 42, Column: 9},
@@ -442,7 +447,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"description_en_awards_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.awards", Description: "wrong type for this field", Line: 40, Column: 1},
-			ValidationError{File: "", Key: "description", Description: "description must contain more than 0 items", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 18, Column: 1},
 		},
 		"description_en_videos_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.videos[0]", Description: "videos[0] must be an HTTP URL", Line: 41, Column: 9},
@@ -600,7 +605,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"mostly_empty.yml": ValidationResults{
 			ValidationError{File: "", Key: "name", Description: "name is a required field", Line: 1, Column: 1},
 			ValidationError{File: "", Key: "url", Description: "url is a required field", Line: 1, Column: 1},
-			ValidationError{File: "", Key: "platforms", Description: "platforms must contain more than 0 items", Line: 1, Column: 1},
+			ValidationError{File: "", Key: "platforms", Description: "platforms is a required field", Line: 1, Column: 1},
 			ValidationError{File: "", Key: "developmentStatus", Description: "developmentStatus is a required field", Line: 1, Column: 1},
 			ValidationError{File: "", Key: "softwareType", Description: "softwareType is a required field", Line: 1, Column: 1},
 			ValidationError{File: "", Key: "description[en-US].shortDescription", Description: "shortDescription is a required field", Line: 3, Column: 10},
@@ -621,7 +626,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "description.en-GB.zzzDescription", Description: "unknown field \"zzzDescription\"", Line: 23, Column: 1},
 			ValidationError{File: "", Key: "maintenance.contacts[0].zzzContact", Description: "unknown field \"zzzContact\"", Line: 51, Column: 1},
 			ValidationError{File: "", Key: "zzzLast", Description: "unknown field \"zzzLast\"", Line: 58, Column: 1},
-			ValidationError{File: "", Key: "description", Description: "description must contain more than 0 items", Line: 20, Column: 1},
+			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 20, Column: 1},
 			ValidationError{File: "", Key: "maintenance.type", Description: "type is a required field", Line: 47, Column: 3},
 		},
 	}

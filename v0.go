@@ -27,7 +27,7 @@ type PublicCodeV0 struct {
 	InputTypes  *[]string `json:"inputTypes,omitempty"  validate:"omitempty,dive,is_mime_type" yaml:"inputTypes,omitempty"`
 	OutputTypes *[]string `json:"outputTypes,omitempty" validate:"omitempty,dive,is_mime_type" yaml:"outputTypes,omitempty"`
 
-	Platforms []string `json:"platforms" validate:"gt=0" yaml:"platforms"`
+	Platforms []string `json:"platforms" validate:"required,gt=0" yaml:"platforms"`
 
 	Categories *[]string `json:"categories,omitempty" validate:"omitempty,dive,is_category_v0" yaml:"categories,omitempty"`
 
@@ -49,7 +49,7 @@ type PublicCodeV0 struct {
 		UnsupportedCountries *[]string `json:"unsupportedCountries,omitempty" validate:"omitempty,dive,iso3166_1_alpha2_lower_or_upper" yaml:"unsupportedCountries,omitempty"`
 	} `json:"intendedAudience,omitempty" yaml:"intendedAudience,omitempty"`
 
-	Description map[string]DescV0 `json:"description" validate:"gt=0,bcp47_keys,dive" yaml:"description"`
+	Description map[string]DescV0 `json:"description" validate:"required,gt=0,bcp47_keys,dive" yaml:"description"`
 
 	Legal struct {
 		License            string  `json:"license"                      validate:"required,is_spdx_expression" yaml:"license"`

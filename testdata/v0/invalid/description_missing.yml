@@ -1,0 +1,30 @@
+publiccodeYmlVersion: "0"
+
+name: Medusa
+url: "https://github.com/publiccodeyml/libpubliccode.git"
+
+platforms:
+  - web
+
+categories:
+  - cloud-management
+
+developmentStatus: development
+
+softwareType: "standalone/other"
+
+# Should NOT validate: description is missing
+
+legal:
+  license: AGPL-3.0-or-later
+
+maintenance:
+  type: "community"
+
+  contacts:
+    - name: Francesco Rossi
+
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - en

@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -249,6 +250,53 @@ func WithUserAgent(userAgent string) Option {
 	}
 }
 
+// The clients share one pair of transports per address policy, so parsers
+// created for each manifest reuse pooled connections instead of each keeping
+// their own idle ones open until IdleConnTimeout. A transport holds no
+// per-client setting: the timeout and redirect policy live on the client and
+// the User-Agent and credentials on the request.
+var (
+	publicTransports  = sync.OnceValues(func() (*http.Transport, *http.Transport) { return newTransports(false) })
+	privateTransports = sync.OnceValues(func() (*http.Transport, *http.Transport) { return newTransports(true) })
+)
+
+// newTransports builds the transport for direct requests, which blocks
+// non-public addresses unless allowPrivate is true, and the one for requests
+// sent through a proxy.
+func newTransports(allowPrivate bool) (*http.Transport, *http.Transport) {
+	dialer := &net.Dialer{
+		Timeout:   30 * time.Second,
+		KeepAlive: 30 * time.Second,
+	}
+	if !allowPrivate {
+		dialer.Control = newDialControl()
+	}
+
+	direct := &http.Transport{
+		// proxyTransport reads the proxy environment and picks the transport.
+		Proxy:                 nil,
+		DialContext:           dialer.DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          100,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+	}
+
+	// The proxy address comes from the environment of the process, not from the
+	// publiccode.yml, so this dialer does not block private addresses.
+	proxyDialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
+	proxied := direct.Clone()
+	proxied.DialContext = proxyDialer.DialContext
+	proxied.Proxy = func(req *http.Request) (*url.URL, error) {
+		proxy, _ := req.Context().Value(proxyURLKey{}).(*url.URL)
+
+		return proxy, nil
+	}
+
+	return direct, proxied
+}
+
 // SafeHTTPClient builds an *http.Client hardened against SSRF and unbounded
 // downloads. When allowPrivate is true the SSRF address filtering is disabled
 // (used for trusted input and tests that target loopback servers); the response
@@ -268,37 +316,15 @@ func SafeHTTPClient(timeout time.Duration, allowPrivate bool, opts ...Option) *h
 		o.userAgent = UserAgent()
 	}
 
-	dialer := &net.Dialer{
-		Timeout:   30 * time.Second,
-		KeepAlive: 30 * time.Second,
-	}
-	if !allowPrivate {
-		dialer.Control = newDialControl()
+	shared := publicTransports
+	if allowPrivate {
+		shared = privateTransports
 	}
 
-	transport := &http.Transport{
-		// proxyTransport reads the proxy environment and picks the transport.
-		Proxy:                 nil,
-		DialContext:           dialer.DialContext,
-		ForceAttemptHTTP2:     true,
-		MaxIdleConns:          100,
-		IdleConnTimeout:       90 * time.Second,
-		TLSHandshakeTimeout:   10 * time.Second,
-		ExpectContinueTimeout: 1 * time.Second,
-	}
+	direct, proxied := shared()
 
-	// The proxy address comes from the environment of the process, not from the
-	// publiccode.yml, so this dialer does not block private addresses.
-	proxyDialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
-	proxied := transport.Clone()
-	proxied.DialContext = proxyDialer.DialContext
-	proxied.Proxy = func(req *http.Request) (*url.URL, error) {
-		proxy, _ := req.Context().Value(proxyURLKey{}).(*url.URL)
-
-		return proxy, nil
-	}
 	router := &proxyTransport{
-		direct:       transport,
+		direct:       direct,
 		proxied:      proxied,
 		proxy:        http.ProxyFromEnvironment,
 		lookup:       net.DefaultResolver.LookupIPAddr,

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -61,6 +62,39 @@ func TestSafeHTTPClientBlocksPrivate(t *testing.T) {
 		t.Fatalf("expected the opt-out client to reach the server, got: %v", err)
 	}
 	_ = resp.Body.Close()
+}
+
+// TestClientsShareConnections checks that clients built for different
+// parsers reuse one pooled connection per server, and that a client which
+// blocks private addresses never reuses one opened by a client that allows
+// them.
+func TestClientsShareConnections(t *testing.T) {
+	var conns atomic.Int32
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "ok")
+	}))
+	srv.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			conns.Add(1)
+		}
+	}
+	srv.Start()
+	defer srv.Close()
+
+	for i := range 10 {
+		client := SafeHTTPClient(time.Duration(i+1)*time.Second, true, WithUserAgent(fmt.Sprintf("agent-%d", i)))
+		if _, err := getBody(t.Context(), client, srv.URL); err != nil {
+			t.Fatalf("client %d: %v", i, err)
+		}
+	}
+	if got := conns.Load(); got != 1 {
+		t.Errorf("10 clients opened %d connections, want 1", got)
+	}
+
+	blocked := SafeHTTPClient(5*time.Second, false)
+	if _, err := getBody(t.Context(), blocked, srv.URL); !errors.Is(err, ErrBlockedAddress) {
+		t.Fatalf("blocking client reached a pooled private connection: %v", err)
+	}
 }
 
 // roundTripFunc lets us stub a RoundTripper.

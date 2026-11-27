@@ -65,8 +65,8 @@ func findKeysBeforeMerge(node ast.Node) []keyBeforeMerge {
 
 				// A mapping merging an alias of itself brings in nothing new.
 				finder.inside[node] = true
-				finder.eachKey(iter.Value(), func(name string, _ *token.Token, _ ast.Node) {
-					if tok, ok := set[name]; ok {
+				finder.eachKey(iter.Value(), func(_ *ast.MappingValueNode, name string, isString bool) {
+					if tok, ok := set[name]; ok && isString {
 						keys = append(keys, keyBeforeMerge{path: joinKey(path, name), token: tok})
 						delete(set, name)
 					}

@@ -1,0 +1,12 @@
+publiccodeYmlVersion: "0"
+name: Medusa
+true: 1
+5: 2
+1.5: 3
+~: 4
+!!int 6: 5
+x: &k 7
+*k : 6
+legal:
+  null: 7
+  license: MIT

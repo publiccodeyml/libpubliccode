@@ -416,7 +416,7 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 		v0 := &PublicCodeV0{}
 		validateFields = validateFieldsV0
 
-		decodeResults = decode(b, v0, file)
+		decodeResults = decode(v0, file)
 
 		if isBasedOnIsString(file) {
 			line, column := getPositionInFile("isBasedOn", file)
@@ -435,7 +435,7 @@ func (p *Parser) parseAndValidate(in io.Reader, fileURL *url.URL) (PublicCode, e
 		v1 := &PublicCodeV1{}
 		validateFields = validateFieldsV1
 
-		decodeResults = decode(b, v1, file)
+		decodeResults = decode(v1, file)
 		publiccode = v1
 	}
 
@@ -809,11 +809,11 @@ func findKeyAtLine(node ast.Node, targetLine int, prefix string) string {
 	return ""
 }
 
-// decode decodes the YAML bytes into publiccode and returns any decode errors
+// decode decodes the parsed file into publiccode and returns any decode errors
 // (type mismatches, unknown fields, syntax errors) as ValidationResults.
 //
 //nolint:nonamedreturns // deferred recovery must replace the decoding result
-func decode[T any](data []byte, publiccode *T, file *ast.File) (ve ValidationResults) {
+func decode[T any](publiccode *T, file *ast.File) (ve ValidationResults) {
 	// go-yaml can panic on malformed input, including a tagged mapping decoded
 	// into a slice. Keep recovery at the decoder boundary so callers receive a
 	// validation error without hiding panics in our validation code.
@@ -826,22 +826,36 @@ func decode[T any](data []byte, publiccode *T, file *ast.File) (ve ValidationRes
 	// A key may override one brought in by a merge key. The parser has
 	// already rejected keys written twice in the same mapping, so the
 	// decoder only sees the duplicates that merge keys make.
-	d := yaml.NewDecoder(bytes.NewReader(data), yaml.DisallowUnknownField(), yaml.AllowDuplicateMapKey())
-
-	err := d.Decode(publiccode)
-	if err == nil {
-		return keysBeforeMergeErrors(file.Docs[0].Body)
-	}
+	//
+	// The decoder reads the document from file, where keys that are not
+	// strings have been quoted. It gets no bytes because it would parse
+	// and convert them first, and fail on a key such as "!!bool name".
+	d := yaml.NewDecoder(bytes.NewReader(nil), yaml.DisallowUnknownField(), yaml.AllowDuplicateMapKey())
 
 	// The decoder reports one unknown key at most and stops at the first
-	// error, so look for all of them whatever error it returned.
-	for _, key := range findUnknownKeys(file.Docs[0].Body, reflect.TypeFor[T]()) {
+	// error, so look for all of them before decoding.
+	body := file.Docs[0].Body
+	unknownKeys := findUnknownKeys(body, reflect.TypeFor[T]())
+
+	for _, key := range unknownKeys {
+		if key.entry != nil {
+			quoteKey(key)
+		}
+	}
+
+	for _, key := range unknownKeys {
 		ve = append(ve, ValidationError{
 			Key:         key.path,
 			Description: fmt.Sprintf("unknown field %q", key.name),
 			Line:        key.token.Position.Line,
 			Column:      1,
 		})
+	}
+
+	// A quoted key is reported above even if the decoder accepts it.
+	err := d.DecodeFromNode(body, publiccode)
+	if err == nil {
+		return append(ve, keysBeforeMergeErrors(body)...)
 	}
 
 	var (

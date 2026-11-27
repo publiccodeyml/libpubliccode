@@ -2,6 +2,7 @@ package publiccode
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -48,7 +49,7 @@ unknownField: value
 	}
 
 	v0 := &PublicCodeV0{}
-	results := decode([]byte(yaml), v0, file)
+	results := decode(v0, file)
 	if results == nil {
 		t.Error("expected error for unknown field")
 	}
@@ -67,7 +68,7 @@ name:
 	}
 
 	v0 := &PublicCodeV0{}
-	results := decode([]byte(yaml), v0, file)
+	results := decode(v0, file)
 	if results == nil {
 		t.Error("expected error for wrong type")
 	}
@@ -75,8 +76,9 @@ name:
 
 func TestDecodeReportsEveryUnknownKey(t *testing.T) {
 	tests := map[string]struct {
-		yaml string
-		want ValidationResults
+		yaml    string
+		fixture string
+		want    ValidationResults
 	}{
 		"keys in a flow mapping": {
 			yaml: `publiccodeYmlVersion: "0"
@@ -143,6 +145,42 @@ maintenance: &x {type: internal, foo: 1, <<: *x}
 				ValidationError{File: "", Key: "4", Description: `unknown field "4"`, Line: 5, Column: 1},
 			},
 		},
+		"keys that are not strings": {
+			fixture: "testdata/decode/non_string_keys.yml",
+			want: ValidationResults{
+				ValidationError{File: "", Key: "true", Description: `unknown field "true"`, Line: 3, Column: 1},
+				ValidationError{File: "", Key: "5", Description: `unknown field "5"`, Line: 4, Column: 1},
+				ValidationError{File: "", Key: "1.5", Description: `unknown field "1.5"`, Line: 5, Column: 1},
+				ValidationError{File: "", Key: "~", Description: `unknown field "~"`, Line: 6, Column: 1},
+				ValidationError{File: "", Key: "!!int 6", Description: `unknown field "!!int 6"`, Line: 7, Column: 1},
+				ValidationError{File: "", Key: "x", Description: `unknown field "x"`, Line: 8, Column: 1},
+				ValidationError{File: "", Key: "7", Description: `unknown field "7"`, Line: 9, Column: 1},
+				ValidationError{File: "", Key: "legal.null", Description: `unknown field "null"`, Line: 11, Column: 1},
+			},
+		},
+		"explicit and block scalar keys": {
+			fixture: "testdata/decode/explicit_and_block_scalar_keys.yml",
+			want: ValidationResults{
+				ValidationError{File: "", Key: "5", Description: `unknown field "5"`, Line: 13, Column: 1},
+				ValidationError{File: "", Key: "!!int 6", Description: `unknown field "!!int 6"`, Line: 15, Column: 1},
+			},
+		},
+		"block scalar keys that are not fields": {
+			fixture: "testdata/decode/block_scalar_unknown_keys.yml",
+			want: ValidationResults{
+				ValidationError{File: "", Key: "zz", Description: `unknown field "zz"`, Line: 3, Column: 1},
+				ValidationError{File: "", Key: "!!int 7", Description: `unknown field "!!int 7"`, Line: 6, Column: 1},
+			},
+		},
+		"tagged keys that name a field": {
+			fixture: "testdata/decode/tagged_field_names.yml",
+			want: ValidationResults{
+				ValidationError{File: "", Key: "!!int applicationSuite", Description: `unknown field "!!int applicationSuite"`, Line: 3, Column: 1},
+				ValidationError{File: "", Key: "!!null roadmap", Description: `unknown field "!!null roadmap"`, Line: 4, Column: 1},
+				ValidationError{File: "", Key: "!!bool landingURL", Description: `unknown field "!!bool landingURL"`, Line: 5, Column: 1},
+				ValidationError{File: "", Key: "legal.!!float license", Description: `unknown field "!!float license"`, Line: 7, Column: 1},
+			},
+		},
 		"key next to a wrong type": {
 			yaml: `publiccodeYmlVersion: "0"
 name: [a]
@@ -157,12 +195,20 @@ foo: 1
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
+			if test.fixture != "" {
+				data, err := os.ReadFile(test.fixture)
+				if err != nil {
+					t.Fatal(err)
+				}
+				test.yaml = string(data)
+			}
+
 			file, err := parser.ParseBytes([]byte(test.yaml), 0)
 			if err != nil {
 				t.Fatalf("unexpected parse error: %v", err)
 			}
 
-			got := decode([]byte(test.yaml), &PublicCodeV0{}, file)
+			got := decode(&PublicCodeV0{}, file)
 			if got.Error() != test.want.Error() {
 				t.Errorf("got:\n%v\nwant:\n%v", got, test.want)
 			}
@@ -233,7 +279,7 @@ description:
 
 			v0 := &PublicCodeV0{}
 
-			got := decode([]byte(test.yaml), v0, file)
+			got := decode(v0, file)
 			if got.Error() != test.want.Error() {
 				t.Errorf("got:\n%v\nwant:\n%v", got, test.want)
 			}
@@ -376,7 +422,7 @@ func TestDecodeTaggedMappingAsList(t *testing.T) {
 			}
 
 			var document PublicCodeV0
-			results := decode([]byte(input), &document, file)
+			results := decode(&document, file)
 			if len(results) != 1 {
 				t.Fatalf("expected one decoding error, got %v", results)
 			}

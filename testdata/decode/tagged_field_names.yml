@@ -1,0 +1,7 @@
+publiccodeYmlVersion: "0"
+name: Medusa
+!!int applicationSuite: Suite
+!!null roadmap: https://example.org
+!!bool landingURL: https://example.org
+legal:
+  !!float license: MIT

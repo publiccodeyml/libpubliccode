@@ -607,6 +607,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 5, Column: 8},
 			ValidationError{File: "", Key: "maintenance.type", Description: "type is a required field", Line: 6, Column: 14},
 		},
+		"non_string_key.yml": ValidationResults{
+			ValidationError{File: "", Key: "true", Description: "unknown field \"true\"", Line: 10, Column: 1},
+		},
 		"unknown_field.yml": ValidationResults{
 			ValidationError{File: "", Key: "foobar", Description: "unknown field \"foobar\"", Line: 10, Column: 1},
 		},

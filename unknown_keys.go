@@ -19,6 +19,10 @@ type unknownKey struct {
 	path  string
 	name  string
 	token *token.Token
+
+	// entry is set for a key that is not a string, which the decoder
+	// can't match against a field name.
+	entry *ast.MappingValueNode
 }
 
 // unknownKeyFinder walks a YAML document against the Go type it decodes into
@@ -140,33 +144,44 @@ func (f *unknownKeyFinder) walk(node ast.Node, typ reflect.Type, path string) {
 }
 
 func (f *unknownKeyFinder) walkMap(node ast.Node, elem reflect.Type, path string) {
-	f.eachKey(node, func(name string, _ *token.Token, value ast.Node) {
-		f.walk(value, elem, joinKey(path, name))
+	f.eachKey(node, func(entry *ast.MappingValueNode, name string, isString bool) {
+		// The decoder converts keys of other types to the map's key type.
+		if isString {
+			f.walk(entry.Value, elem, joinKey(path, name))
+		}
 	})
 }
 
 func (f *unknownKeyFinder) walkStruct(node ast.Node, typ reflect.Type, path string) {
 	fields := structFields(typ)
 
-	f.eachKey(node, func(name string, tok *token.Token, value ast.Node) {
+	f.eachKey(node, func(entry *ast.MappingValueNode, name string, isString bool) {
 		field, ok := fields[name]
-		if !ok {
+		if !ok || !isString {
 			// Report a key once, however many aliases lead to it.
+			tok := entry.Key.GetToken()
 			if tok != nil && !f.seen[tok] {
 				f.seen[tok] = true
-				f.keys = append(f.keys, unknownKey{path: joinKey(path, name), name: name, token: tok})
+
+				key := unknownKey{path: joinKey(path, name), name: name, token: tok}
+				if !isString {
+					key.entry = entry
+				}
+
+				f.keys = append(f.keys, key)
 			}
 
 			return
 		}
 
-		f.walk(value, field, joinKey(path, name))
+		f.walk(entry.Value, field, joinKey(path, name))
 	})
 }
 
 // eachKey calls fn for every key of a mapping, following merge keys
-// into the mappings they merge, like the decoder does.
-func (f *unknownKeyFinder) eachKey(node ast.Node, fn func(name string, tok *token.Token, value ast.Node)) {
+// into the mappings they merge, like the decoder does. For a key that is
+// not a string, name is the key as written in the source.
+func (f *unknownKeyFinder) eachKey(node ast.Node, fn func(entry *ast.MappingValueNode, name string, isString bool)) {
 	// A node can merge an alias of itself: "&a {<<: *a}" or "&a [*a]".
 	if node == nil || f.inside[node] {
 		return
@@ -199,13 +214,11 @@ func (f *unknownKeyFinder) eachKey(node ast.Node, fn func(name string, tok *toke
 				continue
 			}
 
-			// The decoder only matches string keys against field names.
-			name, ok := f.keyName(key)
-			if !ok {
-				continue
+			if name, ok := f.keyName(key); ok {
+				fn(iter.KeyValue(), name, true)
+			} else {
+				fn(iter.KeyValue(), f.keySource(key), false)
 			}
-
-			fn(name, key.GetToken(), iter.Value())
 		}
 	}
 }
@@ -216,6 +229,12 @@ func (f *unknownKeyFinder) keyName(key ast.Node) (string, bool) {
 	switch n := key.(type) {
 	case *ast.StringNode:
 		return n.Value, true
+	case *ast.LiteralNode:
+		// A "|" or ">" block scalar.
+		return n.Value.Value, true
+	case *ast.MappingKeyNode:
+		// An explicit "? key".
+		return f.keyName(n.Value)
 	case *ast.AnchorNode:
 		return f.keyName(n.Value)
 	case *ast.AliasNode:
@@ -243,6 +262,43 @@ func (f *unknownKeyFinder) keyName(key ast.Node) (string, bool) {
 	}
 
 	return "", false
+}
+
+// keySource returns a key that is not a string as written in the source,
+// looking through anchors and aliases. A tag stays in front of the key, so
+// "!!int name" can't be read back as the field "name".
+func (f *unknownKeyFinder) keySource(key ast.Node) string {
+	switch n := key.(type) {
+	case *ast.LiteralNode:
+		return n.Value.Value
+	case *ast.MappingKeyNode:
+		return f.keySource(n.Value)
+	case *ast.AnchorNode:
+		return f.keySource(n.Value)
+	case *ast.AliasNode:
+		if anchor := f.anchors.resolve(n); anchor != nil {
+			return f.keySource(anchor.Value)
+		}
+	case *ast.TagNode:
+		return n.Start.Value + " " + f.keySource(n.Value)
+	case ast.ScalarNode:
+		if tok := n.GetToken(); tok != nil {
+			return tok.Value
+		}
+	}
+
+	return strings.TrimSpace(key.String())
+}
+
+// quoteKey replaces a key that is not a string with a string holding its
+// source text. The decoder silently skips a struct whose mapping has such a
+// key, while an unknown string key keeps the other fields and is reported.
+func quoteKey(key unknownKey) {
+	tok := *key.token
+	tok.Type = token.DoubleQuoteType
+	tok.Value = key.name
+
+	key.entry.Key = ast.String(&tok)
 }
 
 // structFields maps the YAML key of every field of typ, including the

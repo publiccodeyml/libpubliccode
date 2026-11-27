@@ -1,0 +1,16 @@
+publiccodeYmlVersion: "0"
+? >-
+  name
+: Medusa
+? |-
+  url
+: https://example.org
+? applicationSuite
+: Suite
+legal:
+  ? !!str license
+  : MIT
+? 5
+: 1
+? !!int 6
+: 2

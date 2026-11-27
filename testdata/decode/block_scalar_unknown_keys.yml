@@ -1,0 +1,8 @@
+publiccodeYmlVersion: "0"
+name: Medusa
+? |-
+  zz
+: 1
+!!int >-
+  7
+: 2

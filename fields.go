@@ -159,7 +159,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 				if !exists {
 					vr = append(vr, newValidationErrorf(
 						"legal.authorsFile", "'%s' does not exist: %s", urlutil.DisplayURL(u), err.Error(),
-					))
+					).withCause(err))
 				}
 			}
 		}

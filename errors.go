@@ -25,6 +25,9 @@ var (
 	// ErrTimeout means the request did not complete within the parser's
 	// timeout or the caller's deadline.
 	ErrTimeout = errors.New("timed out")
+	// ErrServerUnavailable means a URL check received HTTP 502, 503 or 504.
+	// The server could not complete the request, so callers can retry later.
+	ErrServerUnavailable = errors.New("server unavailable")
 )
 
 // ParseError is a generic parse error.
@@ -55,7 +58,7 @@ type ValidationError struct {
 	Line        int    `json:"line"`
 	Column      int    `json:"column"`
 
-	// cause is ErrRateLimited, ErrTimeout or nil.
+	// cause is ErrRateLimited, ErrTimeout, ErrServerUnavailable or nil.
 	cause error
 }
 
@@ -68,8 +71,8 @@ func (e ValidationError) Error() string {
 	return fmt.Sprintf("%s:%d:%d: error: %s%s", e.fileName(), e.Line, e.Column, key, e.Description)
 }
 
-// Unwrap returns [ErrRateLimited] or [ErrTimeout] when e reports a network
-// check that failed for that reason, and nil otherwise.
+// Unwrap returns [ErrRateLimited], [ErrTimeout] or [ErrServerUnavailable]
+// when e reports a network check that failed for that reason, and nil otherwise.
 func (e ValidationError) Unwrap() error {
 	return e.cause
 }
@@ -104,7 +107,7 @@ func newValidationErrorf(key string, description string, args ...any) Validation
 }
 
 // withCause records why the network check behind e failed, when err says
-// it was rate limited or timed out.
+// it was rate limited, timed out or the server was unavailable.
 func (e ValidationError) withCause(err error) ValidationError {
 	e.cause = networkCause(err)
 
@@ -112,6 +115,10 @@ func (e ValidationError) withCause(err error) ValidationError {
 }
 
 func networkCause(err error) error {
+	if errors.Is(err, httpclient.ErrServerUnavailable) {
+		return ErrServerUnavailable
+	}
+
 	if errors.Is(err, httpclient.ErrRateLimited) {
 		return ErrRateLimited
 	}

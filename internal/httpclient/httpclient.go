@@ -32,10 +32,11 @@ const (
 )
 
 var (
-	ErrNotFound         = errors.New("not found")
-	ErrForbidden        = errors.New("forbidden")
-	ErrRateLimited      = errors.New("rate limited")
-	ErrUnexpectedStatus = errors.New("unexpected status")
+	ErrNotFound          = errors.New("not found")
+	ErrForbidden         = errors.New("forbidden")
+	ErrRateLimited       = errors.New("rate limited")
+	ErrUnexpectedStatus  = errors.New("unexpected status")
+	ErrServerUnavailable = errors.New("server unavailable")
 
 	errInvalidHeader = errors.New("invalid header")
 )
@@ -285,6 +286,9 @@ func checkStatus(resp *http.Response) error {
 		return ErrNotFound
 	case resp.StatusCode == http.StatusForbidden:
 		return ErrForbidden
+	case resp.StatusCode == http.StatusBadGateway ||
+		resp.StatusCode == http.StatusServiceUnavailable || resp.StatusCode == http.StatusGatewayTimeout:
+		return fmt.Errorf("%w %s", ErrServerUnavailable, resp.Status)
 	case resp.StatusCode < 200 || resp.StatusCode > 299:
 		return fmt.Errorf("%w %s", ErrUnexpectedStatus, resp.Status)
 	}

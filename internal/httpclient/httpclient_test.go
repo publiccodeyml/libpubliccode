@@ -521,3 +521,47 @@ func TestGetKeepsTheSizeCap(t *testing.T) {
 		})
 	}
 }
+
+func TestGetServerUnavailable(t *testing.T) {
+	for _, status := range []int{
+		http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout,
+		http.StatusInternalServerError, http.StatusNotImplemented, http.StatusNotFound, http.StatusForbidden,
+	} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			c, url, waits := newClient(t, step{status: status})
+			_, err := c.Get(url, nil)
+			want := status == 502 || status == 503 || status == 504
+			if errors.Is(err, ErrServerUnavailable) != want {
+				t.Errorf("Get() = %v, want server unavailable: %v", err, want)
+			}
+			if want && !strings.Contains(err.Error(), http.StatusText(status)) {
+				t.Errorf("error %v does not name the status", err)
+			}
+			if len(*waits) != 0 {
+				t.Errorf("waited %v, want no wait", *waits)
+			}
+		})
+	}
+}
+
+func TestCheckServerUnavailable(t *testing.T) {
+	for _, status := range []int{
+		http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout,
+		http.StatusInternalServerError, http.StatusNotImplemented, http.StatusNotFound, http.StatusForbidden,
+	} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			c, url, waits := newClient(t, step{status: status})
+			err := c.Check(url, nil)
+			want := status == 502 || status == 503 || status == 504
+			if errors.Is(err, ErrServerUnavailable) != want {
+				t.Errorf("Check() = %v, want server unavailable: %v", err, want)
+			}
+			if want && !strings.Contains(err.Error(), http.StatusText(status)) {
+				t.Errorf("error %v does not name the status", err)
+			}
+			if len(*waits) != 0 {
+				t.Errorf("waited %v, want no wait", *waits)
+			}
+		})
+	}
+}

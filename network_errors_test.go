@@ -168,6 +168,8 @@ func TestAuthorsFileNetworkChecksUnwrapToTheirCause(t *testing.T) {
 		case "/rate-limited":
 			w.Header().Set("Retry-After", "0")
 			w.WriteHeader(http.StatusTooManyRequests)
+		case "/unavailable":
+			w.WriteHeader(http.StatusServiceUnavailable)
 		case "/stalled":
 			select {
 			case <-r.Context().Done():
@@ -192,6 +194,7 @@ func TestAuthorsFileNetworkChecksUnwrapToTheirCause(t *testing.T) {
 	}{
 		{"rate limited", "/rate-limited", ErrRateLimited},
 		{"timeout", "/stalled", ErrTimeout},
+		{"unavailable", "/unavailable", ErrServerUnavailable},
 		{"missing", "/missing", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -219,7 +222,7 @@ func TestAuthorsFileNetworkChecksUnwrapToTheirCause(t *testing.T) {
 				if !errors.Is(valErr.Unwrap(), tc.cause) {
 					t.Errorf("Unwrap() = %v, want %v", valErr.Unwrap(), tc.cause)
 				}
-				for _, cause := range []error{ErrTimeout, ErrRateLimited} {
+				for _, cause := range []error{ErrTimeout, ErrRateLimited, ErrServerUnavailable} {
 					if errors.Is(result, cause) != errors.Is(tc.cause, cause) {
 						t.Errorf("errors.Is(%v, %v) = %v", result, cause, errors.Is(result, cause))
 					}
@@ -228,6 +231,50 @@ func TestAuthorsFileNetworkChecksUnwrapToTheirCause(t *testing.T) {
 				return
 			}
 			t.Errorf("no authorsFile validation error in %v", vr)
+		})
+	}
+}
+
+func TestServerOutagesUnwrapToTheirCause(t *testing.T) {
+	for _, status := range []int{http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(status)
+			}))
+			t.Cleanup(srv.Close)
+			p, err := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			content, err := os.ReadFile("testdata/v0/invalid/network/urls_server_unavailable.yml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			content = bytes.ReplaceAll(content, []byte("https://example.com"), []byte(srv.URL))
+			_, err = p.ParseStream(bytes.NewReader(content))
+			vr, ok := errors.AsType[ValidationResults](err)
+			if !ok {
+				t.Fatalf("got %v, want ValidationResults", err)
+			}
+			for _, key := range []string{"landingURL", "logo", "monochromeLogo", "description.en.screenshots[0]"} {
+				found := false
+				for _, result := range vr {
+					valErr, ok := errors.AsType[ValidationError](result)
+					if !ok || valErr.Key != key {
+						continue
+					}
+					found = true
+					if !errors.Is(result, ErrServerUnavailable) {
+						t.Errorf("%s: %v does not match ErrServerUnavailable", key, result)
+					}
+					if !strings.Contains(valErr.Description, http.StatusText(status)) {
+						t.Errorf("%s: %v does not name the status", key, result)
+					}
+				}
+				if !found {
+					t.Errorf("no error for %s in %v", key, vr)
+				}
+			}
 		})
 	}
 }

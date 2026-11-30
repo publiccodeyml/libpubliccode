@@ -192,6 +192,7 @@ func TestNetworkCause(t *testing.T) {
 		err  error
 		want error
 	}{
+		{"server unavailable", fmt.Errorf("downloading: %w", httpclient.ErrServerUnavailable), ErrServerUnavailable},
 		{"rate limited", fmt.Errorf("downloading: %w", httpclient.ErrRateLimited), ErrRateLimited},
 		{"deadline", fmt.Errorf("requesting: %w", context.DeadlineExceeded), ErrTimeout},
 		{"net timeout", &net.DNSError{Err: "i/o timeout", IsTimeout: true}, ErrTimeout},

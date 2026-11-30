@@ -1,0 +1,8 @@
+publiccodeYmlVersion: '0.8'
+landingURL: https://example.com
+logo: https://example.com/logo.png
+monochromeLogo: https://example.com/mono.svg
+description:
+  en:
+    screenshots:
+      - https://example.com/shot.png

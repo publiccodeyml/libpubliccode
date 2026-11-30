@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/alranel/go-vcsurl/v2"
+	"github.com/publiccodeyml/libpubliccode/v5/internal/vcsurl"
 )
 
 // go-vcsurl sends every request with the HTTP client stored in its package
@@ -20,8 +20,7 @@ var vcsurlSlot = make(chan struct{}, 1)
 
 // callVCS runs call with vcsurl.Client set to this parser's HTTP client, so
 // go-vcsurl requests use the parser's settings for private addresses,
-// timeout and User-Agent. The previous client is put back afterwards, so
-// code outside this library that sets vcsurl.Client keeps its own value.
+// timeout and User-Agent.
 //
 // go-vcsurl caches per host whether it runs GitLab, Gitea or Forgejo, and an
 // interrupted probe would record the host as none of them for the life of
@@ -49,14 +48,9 @@ func (p *Parser) callVCS(ctx context.Context, call func()) error {
 	go func() {
 		defer close(done)
 
-		previous := vcsurl.Client
 		vcsurl.Client = &client
 
-		defer func() {
-			vcsurl.Client = previous
-
-			<-vcsurlSlot
-		}()
+		defer func() { <-vcsurlSlot }()
 
 		call()
 	}()

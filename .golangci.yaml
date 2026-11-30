@@ -114,6 +114,8 @@ linters:
       - third_party$
       - builtin$
       - examples$
+      # Copy of go-vcsurl kept close to upstream, so the two stay easy to diff.
+      - internal/vcsurl/
     rules:
       # Stub errors are local to each test, not part of a public error API.
       - path: _test\.go$

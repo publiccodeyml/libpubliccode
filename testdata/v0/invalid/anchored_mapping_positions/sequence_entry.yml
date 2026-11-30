@@ -1,0 +1,4 @@
+maintenance:
+  contacts:
+    - &contact
+      name: Test

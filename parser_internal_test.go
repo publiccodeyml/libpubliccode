@@ -449,3 +449,36 @@ func TestDecodeUnknownFieldAliasChain(t *testing.T) {
 		t.Fatalf("unexpected decoded result: name=%q, wrong types=%v, errors=%v", document.Name, wrongTypes, results)
 	}
 }
+
+func TestGetPositionInAnchoredMapping(t *testing.T) {
+	tests := []struct {
+		name         string
+		fixture      string
+		key          string
+		line, column int
+	}{
+		{"block mapping", "testdata/v0/invalid/anchored_mapping_positions/block_mapping.yml", "legal.license", 2, 3},
+		{"flow mapping", "testdata/v0/invalid/anchored_mapping_positions/flow_mapping.yml", "legal.license", 1, 16},
+		{"nested anchors", "testdata/v0/invalid/anchored_mapping_positions/nested_anchors.yml", "description[en].shortDescription", 3, 5},
+		{"sequence entry", "testdata/v0/invalid/anchored_mapping_positions/sequence_entry.yml", "maintenance.contacts[0].name", 4, 7},
+		{"scalar anchor", "testdata/v0/invalid/anchored_mapping_positions/scalar_anchor.yml", "legal.license", 1, 15},
+		{"alias reference", "testdata/v0/invalid/anchored_mapping_positions/alias_reference.yml", "legal.license", 2, 8},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			source, err := os.ReadFile(test.fixture)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			file, err := parser.ParseBytes(source, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			line, column := getPositionInFile(test.key, file)
+			if line != test.line || column != test.column {
+				t.Errorf("got %d:%d, want %d:%d", line, column, test.line, test.column)
+			}
+		})
+	}
+}

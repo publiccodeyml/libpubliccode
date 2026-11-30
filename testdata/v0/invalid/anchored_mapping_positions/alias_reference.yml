@@ -1,0 +1,2 @@
+other: &legal {license: GPL-3.0}
+legal: *legal

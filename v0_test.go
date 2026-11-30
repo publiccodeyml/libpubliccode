@@ -150,6 +150,11 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationError{File: "", Key: "maintenance.zzzMaintenance", Description: "unknown field \"zzzMaintenance\"", Line: 44, Column: 3},
 		},
 
+		// legal
+		"legal_license_wrong_type_anchored.yml": ValidationResults{
+			ValidationError{File: "", Key: "legal.license", Description: "wrong type for this field", Line: 39, Column: 3},
+		},
+
 		// supports
 		"supports_id_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "supports[0].id", Description: "id must be a known alias ('alias:<name>') or a valid URI (URL or URN)", Line: 17, Column: 5},

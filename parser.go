@@ -844,6 +844,8 @@ func findKeyPos(node ast.Node, parts []string) (int, int) {
 		}
 	case *ast.DocumentNode:
 		return findKeyPos(n.Body, parts)
+	case *ast.AnchorNode:
+		return findKeyPos(n.Value, parts)
 	default:
 		// Node is a scalar or unexpected type
 		// Return the node's own token so the position points to the
@@ -905,6 +907,8 @@ func findKeyAtLine(node ast.Node, targetLine int, prefix string) string {
 		}
 	case *ast.DocumentNode:
 		return findKeyAtLine(n.Body, targetLine, prefix)
+	case *ast.AnchorNode:
+		return findKeyAtLine(n.Value, targetLine, prefix)
 	}
 
 	return ""

@@ -577,3 +577,23 @@ func TestParseReportsInputFileNameOnWarnings(t *testing.T) {
 		t.Fatalf("expected warnings, got %v", results)
 	}
 }
+
+func TestAnchoredMappingDiagnosticPosition(t *testing.T) {
+	for _, fixture := range []string{"legal_license_deprecated.yml", "legal_license_deprecated_anchored.yml"} {
+		t.Run(fixture, func(t *testing.T) {
+			p, err := NewParser(ParserConfig{DisableNetwork: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = p.Parse("testdata/v0/valid_with_warnings/anchored_mapping_positions/" + fixture)
+			var results ValidationResults
+			if !errors.As(err, &results) || len(results) != 1 {
+				t.Fatalf("expected one license warning, got %v", err)
+			}
+			warning, ok := errors.AsType[ValidationWarning](results[0])
+			if !ok || warning.Key != "legal.license" || warning.Line != 39 || warning.Column != 3 {
+				t.Fatalf("expected legal.license warning at 39:3, got %#v", results[0])
+			}
+		})
+	}
+}

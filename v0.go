@@ -3,7 +3,6 @@ package publiccode
 import (
 	"fmt"
 
-	yaml "github.com/goccy/go-yaml"
 	urlutil "github.com/publiccodeyml/libpubliccode/v5/internal"
 )
 
@@ -174,7 +173,7 @@ func (p PublicCodeV0) ToYAML() ([]byte, error) {
 		p.It = nil
 	}
 
-	b, err := yaml.Marshal(p)
+	b, err := marshalYAML(p)
 	if err != nil {
 		return nil, fmt.Errorf("marshaling to YAML: %w", err)
 	}

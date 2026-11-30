@@ -3,10 +3,14 @@ package publiccode
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/url"
 	"reflect"
+	"strings"
 
 	yaml "github.com/goccy/go-yaml"
+	"github.com/goccy/go-yaml/ast"
+	"github.com/goccy/go-yaml/token"
 )
 
 type URL url.URL //nolint:recvcheck // String must use value receiver to implement fmt.Stringer on URL
@@ -90,4 +94,30 @@ func (a *UrlOrUrlArray) UnmarshalYAML(unmarshal func(any) error) error {
 	*a = []*URL{&single}
 
 	return nil
+}
+
+// marshalYAML quotes strings that would change when decoded as plain scalars.
+func marshalYAML(v any) ([]byte, error) {
+	node, err := yaml.ValueToNode(v)
+	if err != nil {
+		return nil, fmt.Errorf("encoding YAML node: %w", err)
+	}
+
+	ast.Walk(stringQuoter{}, node)
+
+	return []byte(node.String() + "\n"), nil
+}
+
+type stringQuoter struct{}
+
+//nolint:ireturn // ast.Visitor requires this return type.
+func (q stringQuoter) Visit(node ast.Node) ast.Visitor {
+	if s, ok := node.(*ast.StringNode); ok {
+		switch strings.ToLower(s.Value) {
+		case ".nan", ".inf", "+.inf", "-.inf":
+			s.Token.Type = token.DoubleQuoteType
+		}
+	}
+
+	return q
 }

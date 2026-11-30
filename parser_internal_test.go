@@ -482,3 +482,28 @@ func TestGetPositionInAnchoredMapping(t *testing.T) {
 		})
 	}
 }
+
+func TestParseRejectsAliasedLongStrings(t *testing.T) {
+	p, err := NewParser(ParserConfig{DisableExternalChecks: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := "publiccodeYmlVersion: '0'\ndescription:\n  en:\n    features:\n      - &f " + strings.Repeat("x", 1024) + "\n" + strings.Repeat("      - *f\n", maxAliasBytes/1024+1)
+	pc, err := p.ParseStream(strings.NewReader(source))
+	if pc != nil {
+		t.Fatal("returned a document with excessive alias expansion")
+	}
+	var results ValidationResults
+	if !errors.As(err, &results) || len(results) != 1 {
+		t.Fatalf("expected one validation error, got %v", err)
+	}
+	want := ValidationError{
+		Key:         "description.en.features[4097]",
+		Description: "YAML aliases expand to more than 4194304 scalar bytes",
+		Line:        4102,
+		Column:      9,
+	}
+	if !errors.Is(results[0], want) {
+		t.Fatalf("got %#v, want %#v", results[0], want)
+	}
+}

@@ -1,14 +1,38 @@
 package publiccode
 
 import (
+	"fmt"
+
 	"github.com/goccy/go-yaml/ast"
 )
 
 // maxAliasNodes is how many nodes the aliases of a document may add to it
 // once expanded. The decoder copies the anchored value at each alias, so
 // anchors that alias each other grow a small document exponentially.
-// Manifests that reuse a few values stay far below this.
+// Files that reuse a few values stay far below this.
 const maxAliasNodes = 10_000
+
+// maxAliasBytes bounds the scalar content copied by aliases. Strings can
+// share memory during decoding but are written in full at every YAML export.
+const maxAliasBytes = 4 << 20
+
+type aliasSize struct {
+	nodes int
+	bytes int
+}
+
+func (s aliasSize) add(other aliasSize) aliasSize {
+	return aliasSize{
+		nodes: min(s.nodes+other.nodes, maxAliasNodes+1),
+		bytes: min(s.bytes+other.bytes, maxAliasBytes+1),
+	}
+}
+
+type aliasOverflow struct {
+	*ast.AliasNode
+
+	description string
+}
 
 // anchorIndex maps anchor names to the anchors with that name, in source
 // order, including those under keys a decode never reaches.
@@ -50,21 +74,21 @@ func (a anchorIndex) resolve(alias *ast.AliasNode) *ast.AnchorNode {
 }
 
 // aliasExpansion counts the nodes a document has once its aliases are
-// expanded, in time linear in the size of the document.
+// expanded, including their scalar bytes, in time linear in the document size.
 type aliasExpansion struct {
 	anchors anchorIndex
-	sizes   map[*ast.AnchorNode]int
+	sizes   map[*ast.AnchorNode]aliasSize
 	inside  map[*ast.AnchorNode]bool
-	added   int
-	over    *ast.AliasNode
+	added   aliasSize
+	over    *aliasOverflow
 }
 
-// findAliasOverflow returns the alias that takes the nodes added by alias
-// expansion past maxAliasNodes, in source order, or nil.
-func findAliasOverflow(node ast.Node) *ast.AliasNode {
+// findAliasOverflow returns the alias that takes expansion past either
+// budget, in source order, or nil.
+func findAliasOverflow(node ast.Node) *aliasOverflow {
 	e := aliasExpansion{
 		anchors: indexAnchors(node),
-		sizes:   map[*ast.AnchorNode]int{},
+		sizes:   map[*ast.AnchorNode]aliasSize{},
 		inside:  map[*ast.AnchorNode]bool{},
 	}
 	ast.Walk(&e, node)
@@ -83,20 +107,22 @@ func (e *aliasExpansion) Visit(node ast.Node) ast.Visitor {
 		return e
 	}
 
-	e.added = saturatingAdd(e.added, e.size(alias))
-	if e.added > maxAliasNodes {
-		e.over = alias
+	e.added = e.added.add(e.size(alias))
+	if e.added.nodes > maxAliasNodes {
+		e.over = &aliasOverflow{alias, fmt.Sprintf("YAML aliases expand to more than %d nodes", maxAliasNodes)}
+	} else if e.added.bytes > maxAliasBytes {
+		e.over = &aliasOverflow{alias, fmt.Sprintf("YAML aliases expand to more than %d scalar bytes", maxAliasBytes)}
 	}
 
 	return nil
 }
 
-// size returns the number of nodes under node with aliases expanded,
-// capped just past maxAliasNodes.
-func (e *aliasExpansion) size(node ast.Node) int {
+// size returns the nodes and scalar bytes under node with aliases expanded,
+// capped just past their respective limits.
+func (e *aliasExpansion) size(node ast.Node) aliasSize {
 	switch n := node.(type) {
 	case nil:
-		return 0
+		return aliasSize{}
 	case *ast.DocumentNode:
 		return e.size(n.Body)
 	case *ast.TagNode:
@@ -106,34 +132,38 @@ func (e *aliasExpansion) size(node ast.Node) int {
 	case *ast.AliasNode:
 		anchor := e.anchors.resolve(n)
 		if anchor == nil {
-			return 1
+			return aliasSize{nodes: 1}
 		}
 
 		return e.anchorSize(anchor)
 	case *ast.MappingKeyNode:
 		return e.size(n.Value)
 	case *ast.MappingValueNode:
-		return saturatingAdd(e.size(n.Key), e.size(n.Value))
+		return e.size(n.Key).add(e.size(n.Value))
 	case *ast.MappingNode:
-		total := 1
+		total := aliasSize{nodes: 1}
 		for _, value := range n.Values {
-			total = saturatingAdd(total, e.size(value))
+			total = total.add(e.size(value))
 		}
 
 		return total
 	case *ast.SequenceNode:
-		total := 1
+		total := aliasSize{nodes: 1}
 		for _, value := range n.Values {
-			total = saturatingAdd(total, e.size(value))
+			total = total.add(e.size(value))
 		}
 
 		return total
+	case *ast.StringNode:
+		return aliasSize{nodes: 1, bytes: min(len(n.Value), maxAliasBytes+1)}
+	case *ast.LiteralNode:
+		return e.size(n.Value)
 	default:
-		return 1
+		return aliasSize{nodes: 1, bytes: min(len(n.GetToken().Value), maxAliasBytes+1)}
 	}
 }
 
-func (e *aliasExpansion) anchorSize(anchor *ast.AnchorNode) int {
+func (e *aliasExpansion) anchorSize(anchor *ast.AnchorNode) aliasSize {
 	if size, ok := e.sizes[anchor]; ok {
 		return size
 	}
@@ -141,7 +171,7 @@ func (e *aliasExpansion) anchorSize(anchor *ast.AnchorNode) int {
 	// An anchor can hold an alias of itself, "&a [*a]", which the decoder
 	// doesn't expand.
 	if e.inside[anchor] {
-		return 1
+		return aliasSize{nodes: 1}
 	}
 
 	e.inside[anchor] = true
@@ -151,8 +181,4 @@ func (e *aliasExpansion) anchorSize(anchor *ast.AnchorNode) int {
 	e.sizes[anchor] = size
 
 	return size
-}
-
-func saturatingAdd(a, b int) int {
-	return min(a+b, maxAliasNodes+1)
 }

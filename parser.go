@@ -425,7 +425,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 
 		return nil, ValidationResults{ValidationError{
 			Key:         findKeyAtLine(file.Docs[0].Body, tok.Position.Line, ""),
-			Description: fmt.Sprintf("YAML aliases expand to more than %d nodes", maxAliasNodes),
+			Description: alias.description,
 			Line:        tok.Position.Line,
 			Column:      tok.Position.Column,
 		}}

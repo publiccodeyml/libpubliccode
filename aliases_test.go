@@ -76,3 +76,50 @@ func TestFindAliasOverflow(t *testing.T) {
 		})
 	}
 }
+
+func TestAliasScalarByteBudget(t *testing.T) {
+	for _, scalar := range []struct {
+		name string
+		yaml string
+	}{
+		{"plain", strings.Repeat("x", 1024)},
+		{"quoted escapes", `"` + strings.Repeat(`\u0078`, 1024) + `"`},
+		{"multibyte", strings.Repeat("é", 512)},
+		{"literal", "|\n  " + strings.Repeat("x", 1023) + "\n"},
+		{"folded", ">\n  " + strings.Repeat("x", 1023) + "\n"},
+		{"tagged", "!!str " + strings.Repeat("x", 1024)},
+	} {
+		t.Run(scalar.name, func(t *testing.T) {
+			for _, count := range []int{maxAliasBytes / 1024, maxAliasBytes/1024 + 1} {
+				source := "a: &a " + scalar.yaml + "\nb:\n" + strings.Repeat("  - *a\n", count)
+				file, err := parser.ParseBytes([]byte(source), 0)
+				if err != nil {
+					t.Fatal(err)
+				}
+				over := findAliasOverflow(file.Docs[0].Body)
+				if count == maxAliasBytes/1024 {
+					if over != nil {
+						t.Fatalf("rejected exact byte limit: %s", over.description)
+					}
+				} else if over == nil || over.description != "YAML aliases expand to more than 4194304 scalar bytes" {
+					t.Fatalf("expected scalar byte overflow, got %#v", over)
+				}
+			}
+		})
+	}
+}
+
+func TestAliasScalarBytesInCollections(t *testing.T) {
+	for _, source := range []string{
+		"a: &a " + strings.Repeat("x", 1024) + "\nb: &b [*a, *a]\nc:\n" + strings.Repeat(" - *b\n", 2048),
+		"a: &a {" + strings.Repeat("x", 2048) + ": y}\nb:\n" + strings.Repeat(" - {<<: *a}\n", 2048),
+	} {
+		file, err := parser.ParseBytes([]byte(source), 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if over := findAliasOverflow(file.Docs[0].Body); over == nil || over.description != "YAML aliases expand to more than 4194304 scalar bytes" {
+			t.Fatalf("expected scalar byte overflow, got %#v", over)
+		}
+	}
+}

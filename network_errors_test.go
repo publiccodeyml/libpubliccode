@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -163,7 +164,7 @@ func TestLogoNetworkChecksUnwrapToTheirCause(t *testing.T) {
 func TestAuthorsFileNetworkChecksUnwrapToTheirCause(t *testing.T) {
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
+		switch strings.TrimSuffix(r.URL.Path, "/AUTHORS") {
 		case "/rate-limited":
 			w.Header().Set("Retry-After", "0")
 			w.WriteHeader(http.StatusTooManyRequests)
@@ -179,6 +180,11 @@ func TestAuthorsFileNetworkChecksUnwrapToTheirCause(t *testing.T) {
 	t.Cleanup(srv.Close)
 	t.Cleanup(func() { close(release) })
 
+	content, err := os.ReadFile("testdata/v0/invalid/network/legal_authorsFile_unreachable.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	for _, tc := range []struct {
 		name  string
 		path  string
@@ -190,15 +196,14 @@ func TestAuthorsFileNetworkChecksUnwrapToTheirCause(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p, err := NewParser(ParserConfig{
-				BaseURL:                    srv.URL + "/",
+				BaseURL:                    srv.URL + tc.path + "/",
 				Timeout:                    50 * time.Millisecond,
 				AllowNetworkToPrivateHosts: true,
 			})
 			if err != nil {
 				t.Fatal(err)
 			}
-			content := "publiccodeYmlVersion: '0.8'\nlegal:\n  authorsFile: " + srv.URL + tc.path + "\n"
-			_, err = p.ParseStream(strings.NewReader(content))
+			_, err = p.ParseStream(bytes.NewReader(content))
 			vr, ok := errors.AsType[ValidationResults](err)
 			if !ok {
 				t.Fatalf("got %v, want ValidationResults", err)

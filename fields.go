@@ -150,7 +150,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 			"This key is DEPRECATED and will be removed in the future. It's safe to drop it",
 		))
 
-		if _, err := isRelativePathOrURL(*publiccodev0.Legal.AuthorsFile, "legal.authorsFile"); err != nil {
+		if err := isRepositoryPathOrURL(*publiccodev0.Legal.AuthorsFile, "legal.authorsFile"); err != nil {
 			vr = append(vr, err)
 		} else if !parser.disableExternalChecks {
 			u := parser.toAbsoluteURL(*publiccodev0.Legal.AuthorsFile, baseURL, network)

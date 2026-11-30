@@ -471,6 +471,10 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"legal_license_missing.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 41, Column: 3}},
 		"legal_license_invalid.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
+		"legal_authorsFile_outside_repository.yml": ValidationResults{
+			ValidationWarning{Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 40, Column: 3},
+			ValidationError{Key: "legal.authorsFile", Description: "refers to a file outside the repository", Line: 40, Column: 3},
+		},
 		"legal_authorsFile_missing_file.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 42, Column: 3},
 			ValidationError{File: "", Key: "legal.authorsFile", Description: "'" + cwd + "/testdata/v0/invalid/no_such_authors_file.txt' does not exist: no such file: " + cwd + "/testdata/v0/invalid/no_such_authors_file.txt", Line: 42, Column: 3},

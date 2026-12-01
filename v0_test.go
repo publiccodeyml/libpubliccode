@@ -712,6 +712,12 @@ func TestValidWithWarningsTestcasesV0(t *testing.T) {
 		"valid_with_country_specific_section_downcase.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "it", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 91, Column: 1},
 		},
+		"valid_with_it_downcase_deprecated_keys.yml": ValidationResults{
+			ValidationWarning{Key: "it", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 91, Column: 1},
+			ValidationWarning{Key: "it.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 93, Column: 5},
+			ValidationWarning{Key: "it.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 96, Column: 5},
+			ValidationWarning{Key: "it.piattaforme.spid", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:spid' instead", Line: 99, Column: 5},
+		},
 		"valid_with_lowercase_countries.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "intendedAudience.countries[0]", Description: "Lowercase country codes are DEPRECATED. Use uppercase instead ('IT')", Line: 27, Column: 7},
 			ValidationWarning{File: "", Key: "intendedAudience.countries[1]", Description: "Lowercase country codes are DEPRECATED. Use uppercase instead ('DE')", Line: 28, Column: 7},

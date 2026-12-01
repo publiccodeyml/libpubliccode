@@ -270,6 +270,9 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 	}
 
 	it := publiccodev0.IT
+	// Let's save the exact case the file uses or the warnings get
+	// no line and column.
+	itKey := "IT"
 
 	if publiccodev0.IT != nil {
 		vr = append(vr, newValidationWarning(
@@ -285,25 +288,27 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		))
 
 		it = publiccodev0.It
+		itKey = "it"
 	}
 
 	if publiccodev0.IT != nil && publiccodev0.It != nil {
 		vr = append(vr, newValidationError("it", "'IT' key already present. Remove this key"))
 
 		it = publiccodev0.IT
+		itKey = "IT"
 	}
 
 	if it != nil {
 		if it.Conforme != nil {
 			if it.Conforme.GDPR != nil && *it.Conforme.GDPR {
 				vr = append(vr, newValidationWarning(
-					"IT.conforme.gdpr",
+					itKey+".conforme.gdpr",
 					"This key is DEPRECATED and will be removed in the future. "+
 						"Add a 'supports' entry with id 'alias:gdpr' instead",
 				))
 			} else {
 				vr = append(vr, newValidationWarning(
-					"IT.conforme",
+					itKey+".conforme",
 					"This key is DEPRECATED and will be removed in the future. It's safe to drop it",
 				))
 			}
@@ -312,7 +317,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		if it.Riuso.CodiceIPA != "" {
 			if sharedValidate.Var(it.Riuso.CodiceIPA, "is_italian_ipa_code") == nil {
 				vr = append(vr, newValidationWarningf(
-					"IT.riuso.codiceIPA",
+					itKey+".riuso.codiceIPA",
 					"This key is DEPRECATED and will be removed in the future. "+
 						"Use 'organisation.uri' and set it to 'urn:x-italian-pa:%s' instead",
 					it.Riuso.CodiceIPA,
@@ -334,7 +339,7 @@ func validateFieldsV0(publiccode PublicCode, parser *Parser, network bool, baseU
 		for _, p := range platforms {
 			if p.set {
 				vr = append(vr, newValidationWarningf(
-					"IT.piattaforme."+p.key,
+					itKey+".piattaforme."+p.key,
 					"This key is DEPRECATED and will be removed in the future. "+
 						"Add a 'supports' entry with id 'alias:%s' instead",
 					p.key,

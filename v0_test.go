@@ -151,6 +151,9 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 		},
 
 		// supports
+		"supports_id_invalid.yml": ValidationResults{
+			ValidationError{File: "", Key: "supports[0].id", Description: "id must be a known alias ('alias:<name>') or a valid URI (URL or URN)", Line: 17, Column: 5},
+		},
 		"supports_unknown_alias.yml": ValidationResults{
 			ValidationError{File: "", Key: "supports[0].id", Description: "id contains an unknown alias (see https://publiccodeyml.github.io/v0/aliases-list.html)", Line: 17, Column: 5},
 		},

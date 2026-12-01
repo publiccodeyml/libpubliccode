@@ -26,6 +26,7 @@ import (
 	"github.com/goccy/go-yaml/ast"
 	"github.com/goccy/go-yaml/lexer"
 	"github.com/goccy/go-yaml/parser"
+	"github.com/goccy/go-yaml/token"
 	urlutil "github.com/publiccodeyml/libpubliccode/v5/internal"
 	"github.com/publiccodeyml/libpubliccode/v5/internal/httpclient"
 	publiccodeValidator "github.com/publiccodeyml/libpubliccode/v5/validators"
@@ -51,6 +52,10 @@ func init() {
 var errHTTPStatus = errors.New("unexpected HTTP status")
 
 var reMapKey = regexp.MustCompile(`\[([[:alpha:]]+)\]`)
+
+// reMapKeyTag matches every map key in brackets, including language tags
+// with a region such as en-GB, which reMapKey leaves in brackets.
+var reMapKeyTag = regexp.MustCompile(`\[([[:alpha:]][[:alnum:]-]*)\]`)
 
 // ParserConfig configures parsing and validation of publiccode.yml files.
 type ParserConfig struct {
@@ -474,13 +479,16 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 
 	var validateFields validateFn
 
-	var decodeResults ValidationResults
+	var (
+		decodeResults ValidationResults
+		wrongTypes    []string
+	)
 
 	if version[0] == '0' {
 		v0 := &PublicCodeV0{}
 		validateFields = validateFieldsV0
 
-		decodeResults = decode(v0, file)
+		decodeResults, wrongTypes = decode(b, v0, file)
 
 		if isBasedOnIsString(file) {
 			line, column := getPositionInFile("isBasedOn", file)
@@ -499,11 +507,12 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 		v1 := &PublicCodeV1{}
 		validateFields = validateFieldsV1
 
-		decodeResults = decode(v1, file)
+		decodeResults, wrongTypes = decode(b, v1, file)
 		publiccode = v1
 	}
 
 	if decodeResults != nil {
+		sortByPosition(decodeResults)
 		ve = append(ve, decodeResults...)
 	}
 
@@ -515,6 +524,12 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 			for _, err := range validationErrs {
 				key := strings.SplitN(err.Namespace(), ".", 2)[1]
 				key = reMapKey.ReplaceAllString(key, ".$1")
+
+				// The wrong type error already names this value, or the rule
+				// compared against the placeholder that replaced it.
+				if isUnder(key, wrongTypes) || dependsOnWrongType(err, key, publiccode, wrongTypes) {
+					continue
+				}
 
 				line, column := getPositionInFile(key, file)
 
@@ -588,6 +603,11 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 
 				switch {
 				case errors.As(result, &valErr):
+					// Recovery replaced the wrong value, so this check saw a placeholder.
+					if isUnder(valErr.Key, wrongTypes) {
+						continue
+					}
+
 					valErr.Line, valErr.Column = getPositionInFile(valErr.Key, file)
 					fieldResults = append(fieldResults, valErr)
 				case errors.As(result, &valWarn):
@@ -874,101 +894,415 @@ func findKeyAtLine(node ast.Node, targetLine int, prefix string) string {
 // decode decodes the parsed file into publiccode and returns any decode errors
 // (type mismatches, unknown fields, syntax errors) as ValidationResults.
 //
-//nolint:nonamedreturns // deferred recovery must replace the decoding result
-func decode[T any](publiccode *T, file *ast.File) (ve ValidationResults) {
+// The decoder stops at its first error and leaves the enclosing mapping or
+// list unset, so every later value would be lost and struct validation would
+// report present keys as missing. After each error the offending value is
+// dropped from a private copy of the AST and decoding starts again.
+//
+// The second return value holds the keys whose values had the wrong type.
+func decode[T any](data []byte, publiccode *T, file *ast.File) (ValidationResults, []string) {
+	var (
+		ve         ValidationResults
+		wrongTypes []string
+	)
+
+	// Positions in the copy match the ones in file, which is left untouched
+	// for later lookups.
+	work, err := parser.ParseBytes(data, 0)
+	if err != nil || len(work.Docs) == 0 {
+		return ValidationResults{newValidationError("", "YAML decoding failed")}, nil
+	}
+
+	unknownKeys := findUnknownKeys(work.Docs[0].Body, reflect.TypeFor[T]())
+	for _, key := range unknownKeys {
+		if key.entry != nil {
+			quoteKey(key)
+		}
+
+		ve = append(ve, ValidationError{
+			Key: key.path, Description: fmt.Sprintf("unknown field %q", key.name),
+			Line: key.token.Position.Line, Column: key.token.Position.Column,
+		})
+	}
+
+	// The decoder can point at an anchor's value when an alias has the
+	// wrong type. Check those uses before recovery can erase the anchor.
+	aliasErrors, aliasWrongTypes := dropWrongTypeAliases(
+		work.Docs[0].Body, reflect.TypeFor[T](), file, decodeRetryBytes/max(len(data), 1),
+	)
+	ve = append(ve, aliasErrors...)
+	wrongTypes = append(wrongTypes, aliasWrongTypes...)
+
+	mergeErrors := keysBeforeMergeErrors(work.Docs[0].Body)
+
+	var last T
+
+	for retry := false; ; retry = true {
+		var zero T
+
+		*publiccode = zero
+
+		err := decodeNode(work.Docs[0].Body, publiccode)
+		if err == nil {
+			return append(ve, mergeErrors...), wrongTypes
+		}
+
+		var (
+			unknownErr *yaml.UnknownFieldError
+			yamlErr    yaml.Error
+			dropped    bool
+		)
+
+		switch {
+		case errors.As(err, &unknownErr):
+			var key string
+
+			key, dropped = dropNode(work.Docs[0], unknownErr.Token, true)
+			if len(unknownKeys) == 0 {
+				ve = append(ve, decodeError(file, key, unknownErr.Token, unknownErr.Message))
+			}
+		case errors.As(err, &yamlErr):
+			var key string
+
+			key, dropped = dropNode(work.Docs[0], yamlErr.GetToken(), false)
+			ve = append(ve, decodeError(file, key, yamlErr.GetToken(), "wrong type for this field"))
+
+			if dropped {
+				wrongTypes = append(wrongTypes, key)
+			}
+		default:
+			// An error the decoder hits before setting anything, on a
+			// retry, must not discard what the previous attempt decoded.
+			if retry && reflect.ValueOf(publiccode).Elem().IsZero() {
+				*publiccode = last
+			}
+
+			return append(ve, newValidationError("", err.Error())), wrongTypes
+		}
+
+		last = *publiccode
+
+		// Each retry decodes the whole file again. Past the budget the
+		// remaining values stay unset, as they did before retries existed.
+		if !dropped || len(ve)*len(data) > decodeRetryBytes {
+			return append(ve, mergeErrors...), wrongTypes
+		}
+	}
+}
+
+// isUnder reports whether key is one of keys or a path below one of them.
+// keys use the YAML path form, so map keys in brackets are compared as
+// dotted keys.
+func isUnder(key string, keys []string) bool {
+	key = reMapKeyTag.ReplaceAllString(key, ".$1")
+
+	return slices.ContainsFunc(keys, func(k string) bool {
+		return key == k || strings.HasPrefix(key, k+".") || strings.HasPrefix(key, k+"[")
+	})
+}
+
+// dependsOnWrongType reports whether err comes from a rule that reads a
+// sibling field, such as required_if, and that field had the wrong type.
+func dependsOnWrongType(err validator.FieldError, key string, doc any, wrongTypes []string) bool {
+	params := strings.Fields(err.Param())
+
+	var fields []string
+
+	switch err.Tag() {
+	case "required_if", "required_unless", "excluded_if", "excluded_unless":
+		// Field and value pairs.
+		for i := 0; i < len(params); i += 2 {
+			fields = append(fields, params[i])
+		}
+	case "required_with", "required_with_all", "required_without", "required_without_all",
+		"excluded_with", "excluded_with_all", "excluded_without", "excluded_without_all":
+		fields = params
+	default:
+		return false
+	}
+
+	// Find the struct holding the field, skipping the root type name and the
+	// field itself.
+	parent := elemType(reflect.TypeOf(doc))
+	names := strings.Split(err.StructNamespace(), ".")
+
+	for _, name := range names[1 : len(names)-1] {
+		field, ok := parent.FieldByName(strings.SplitN(name, "[", 2)[0])
+		if !ok {
+			return false
+		}
+
+		parent = elemType(field.Type)
+	}
+
+	prefix := ""
+	if i := strings.LastIndex(key, "."); i >= 0 {
+		prefix = key[:i+1]
+	}
+
+	for _, name := range fields {
+		field, ok := parent.FieldByName(name)
+		if !ok {
+			continue
+		}
+
+		yamlName, _, _ := strings.Cut(field.Tag.Get("yaml"), ",")
+		if isUnder(prefix+yamlName, wrongTypes) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// elemType returns the struct type behind pointers, slices and maps.
+func elemType(t reflect.Type) reflect.Type {
+	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Map {
+		t = t.Elem()
+	}
+
+	return t
+}
+
+var errDecodePanic = errors.New("YAML decoding failed")
+
+// decodeRetryBytes bounds the bytes decode reads across its retries.
+const decodeRetryBytes = 16 << 20
+
+// decodeNode decodes node into v.
+func decodeNode(node ast.Node, v any) (err error) {
 	// go-yaml can panic on malformed input, including a tagged mapping decoded
 	// into a slice. Keep recovery at the decoder boundary so callers receive a
 	// validation error without hiding panics in our validation code.
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			ve = ValidationResults{newValidationErrorf("", "YAML decoding failed: %v", recovered)}
+			err = fmt.Errorf("%w: %v", errDecodePanic, recovered)
 		}
 	}()
 
-	// A key may override one brought in by a merge key. The parser has
-	// already rejected keys written twice in the same mapping, so the
-	// decoder only sees the duplicates that merge keys make.
-	//
-	// The decoder reads the document from file, where keys that are not
-	// strings have been quoted. It gets no bytes because it would parse
-	// and convert them first, and fail on a key such as "!!bool name".
 	d := yaml.NewDecoder(bytes.NewReader(nil), yaml.DisallowUnknownField(), yaml.AllowDuplicateMapKey())
 
-	// The decoder reports one unknown key at most and stops at the first
-	// error, so look for all of them before decoding.
-	body := file.Docs[0].Body
-	unknownKeys := findUnknownKeys(body, reflect.TypeFor[T]())
+	//nolint:wrapcheck // decode matches the go-yaml error types
+	return d.DecodeFromNode(node, v)
+}
 
-	for _, key := range unknownKeys {
-		if key.entry != nil {
-			quoteKey(key)
-		}
+// decodeError builds the error for a decode failure at tok. key is the path
+// of the offending value, or empty when it could not be found in the AST.
+func decodeError(file *ast.File, key string, tok *token.Token, description string) ValidationError {
+	line, column := 0, 0
+	if tok != nil && tok.Position != nil {
+		line, column = tok.Position.Line, tok.Position.Column
 	}
 
-	for _, key := range unknownKeys {
-		ve = append(ve, ValidationError{
-			Key:         key.path,
-			Description: fmt.Sprintf("unknown field %q", key.name),
-			Line:        key.token.Position.Line,
-			Column:      key.token.Position.Column,
-		})
+	if key == "" {
+		key = findKeyAtLine(file.Docs[0].Body, line, "")
 	}
 
-	// A quoted key is reported above even if the decoder accepts it.
-	err := d.DecodeFromNode(body, publiccode)
-	if err == nil {
-		return append(ve, keysBeforeMergeErrors(body)...)
+	if keyLine, keyColumn := getPositionInFile(key, file); key != "" && keyLine != 0 {
+		line, column = keyLine, keyColumn
 	}
 
-	var (
-		unknownErr *yaml.UnknownFieldError
-		yamlErr    yaml.Error
-	)
+	return ValidationError{
+		Key:         key,
+		Description: description,
+		Line:        line,
+		Column:      column,
+	}
+}
 
-	switch {
-	case errors.As(err, &unknownErr):
-		if len(ve) > 0 {
-			break
-		}
-
-		line, column := 0, 0
-		if tok := unknownErr.Token; tok != nil && tok.Position != nil {
-			line, column = tok.Position.Line, tok.Position.Column
-		}
-
-		key := findKeyAtLine(file.Docs[0].Body, line, "")
-		if keyLine, keyColumn := getPositionInFile(key, file); key != "" && keyLine != 0 {
-			line, column = keyLine, keyColumn
-		}
-
-		ve = append(ve, ValidationError{
-			Key:         key,
-			Description: unknownErr.Message,
-			Line:        line,
-			Column:      column,
-		})
-	case errors.As(err, &yamlErr):
-		line, column := 0, 0
-		if tok := yamlErr.GetToken(); tok != nil && tok.Position != nil {
-			line, column = tok.Position.Line, tok.Position.Column
-		}
-
-		key := findKeyAtLine(file.Docs[0].Body, line, "")
-		if keyLine, keyColumn := getPositionInFile(key, file); key != "" && keyLine != 0 {
-			line, column = keyLine, keyColumn
-		}
-
-		ve = append(ve, ValidationError{
-			Key:         key,
-			Description: "wrong type for this field",
-			Line:        line,
-			Column:      column,
-		})
-	default:
-		ve = append(ve, newValidationError("", err.Error()))
+// dropNode finds the node starting at tok and returns its key path. A mapping
+// entry is removed when isKey is set and tok is its key; otherwise the value
+// is replaced with null. The bool reports whether the tree changed.
+func dropNode(node ast.Node, tok *token.Token, isKey bool) (string, bool) {
+	if tok == nil {
+		return "", false
 	}
 
-	return append(ve, keysBeforeMergeErrors(file.Docs[0].Body)...)
+	return dropIn(node, node, tok, isKey, "")
+}
+
+func dropIn(root, node ast.Node, tok *token.Token, isKey bool, prefix string) (string, bool) {
+	switch n := node.(type) {
+	case *ast.DocumentNode:
+		return dropIn(root, n.Body, tok, isKey, prefix)
+	case *ast.MappingNode:
+		for i, mv := range n.Values {
+			if isKey && mv.Key.GetToken() == tok {
+				keepAnchors(root, mv)
+
+				n.Values = slices.Delete(n.Values, i, i+1)
+
+				return entryKey(prefix, mv), true
+			}
+
+			if key, dropped := dropIn(root, mv, tok, isKey, prefix); key != "" {
+				return key, dropped
+			}
+		}
+	case *ast.MappingValueNode:
+		key := entryKey(prefix, n)
+
+		if isKey && n.Key.GetToken() == tok {
+			// A lone entry has no MappingNode to remove it from.
+			return key, false
+		}
+
+		if !isKey && n.Value != nil && n.Value.GetToken() == tok {
+			return key, nullify(root, &n.Value)
+		}
+
+		path, dropped := dropIn(root, n.Value, tok, isKey, key)
+		if !isKey && path == key+".<<" {
+			return key, nullify(root, &n.Value)
+		}
+
+		return path, dropped
+	case *ast.SequenceNode:
+		for i := range n.Values {
+			key := fmt.Sprintf("%s[%d]", prefix, i)
+
+			if !isKey && n.Values[i] != nil && n.Values[i].GetToken() == tok {
+				return key, nullify(root, &n.Values[i])
+			}
+
+			if key, dropped := dropIn(root, n.Values[i], tok, isKey, key); key != "" {
+				return key, dropped
+			}
+		}
+	case *ast.TagNode:
+		if !isKey && n.Value != nil && n.Value.GetToken() == tok {
+			return prefix, nullify(root, &n.Value)
+		}
+
+		return dropIn(root, n.Value, tok, isKey, prefix)
+	case *ast.AnchorNode:
+		if !isKey && n.Value != nil && n.Value.GetToken() == tok {
+			return prefix, nullify(root, &n.Value)
+		}
+
+		return dropIn(root, n.Value, tok, isKey, prefix)
+	}
+
+	return "", false
+}
+
+func entryKey(prefix string, mv *ast.MappingValueNode) string {
+	tok := mv.Key.GetToken()
+	if tok == nil {
+		return prefix
+	}
+
+	if prefix == "" {
+		return tok.Value
+	}
+
+	return prefix + "." + tok.Value
+}
+
+// nullify replaces *node with null. It reports false when *node is already
+// null, so decoding cannot loop on the same value.
+func nullify(root ast.Node, node *ast.Node) bool {
+	if _, ok := (*node).(*ast.NullNode); ok {
+		return false
+	}
+
+	keepAnchors(root, *node)
+
+	*node = ast.Null(token.New("null", "null", (*node).GetToken().Position))
+
+	return true
+}
+
+// keepAnchors keeps the aliases under root that point to an anchor defined in
+// removed resolvable once removed is gone from the tree. Each such anchor
+// trades places with the first alias to it, so later aliases still point to
+// it and the decoder still reuses the anchor's decoded value, while the tree
+// keeps its size.
+func keepAnchors(root, removed ast.Node) {
+	if len(ast.Filter(ast.AnchorType, removed)) == 0 {
+		return
+	}
+
+	r := &anchorMover{
+		removed: removed,
+		current: map[string]*ast.AnchorNode{},
+		slots:   map[*ast.AnchorNode]*ast.Node{},
+		placed:  map[*ast.AnchorNode]bool{},
+	}
+	r.walk(&root, false)
+}
+
+// anchorMover walks the tree in document order, so each alias resolves to the
+// closest anchor of that name before it, as in the decoder.
+type anchorMover struct {
+	removed ast.Node
+	current map[string]*ast.AnchorNode
+	// slots holds where each anchor inside removed sits in the tree, and
+	// placed the anchors already met at a position that stays.
+	slots  map[*ast.AnchorNode]*ast.Node
+	placed map[*ast.AnchorNode]bool
+}
+
+func (r *anchorMover) walk(node *ast.Node, inRemoved bool) {
+	if *node == nil {
+		return
+	}
+
+	inRemoved = inRemoved || *node == r.removed
+
+	switch n := (*node).(type) {
+	case *ast.DocumentNode:
+		r.walk(&n.Body, inRemoved)
+	case *ast.MappingNode:
+		for _, mv := range n.Values {
+			r.walkEntry(mv, inRemoved)
+		}
+	case *ast.MappingValueNode:
+		r.walkEntry(n, inRemoved)
+	case *ast.SequenceNode:
+		for i := range n.Values {
+			r.walk(&n.Values[i], inRemoved)
+		}
+	case *ast.TagNode:
+		r.walk(&n.Value, inRemoved)
+	case *ast.AnchorNode:
+		r.walk(&n.Value, inRemoved)
+
+		if inRemoved {
+			r.slots[n] = node
+		} else {
+			r.placed[n] = true
+		}
+
+		r.current[n.Name.GetToken().Value] = n
+	case *ast.AliasNode:
+		if inRemoved {
+			return
+		}
+
+		a := r.current[n.Value.GetToken().Value]
+
+		slot, ok := r.slots[a]
+		if !ok || r.placed[a] {
+			return
+		}
+
+		// The anchor takes the alias's place and the alias the anchor's,
+		// inside the removed value or inside an anchor moved later.
+		*node, *slot = a, n
+
+		r.walk(node, false)
+	}
+}
+
+func (r *anchorMover) walkEntry(mv *ast.MappingValueNode, inRemoved bool) {
+	if mv == r.removed {
+		inRemoved = true
+	}
+
+	// Aliases used as keys fail to decode on their own, so keys stay as they
+	// are.
+	r.walk(&mv.Value, inRemoved)
 }
 
 func toURL(file string) (*url.URL, error) {

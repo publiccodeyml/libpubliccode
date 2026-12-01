@@ -49,7 +49,7 @@ unknownField: value
 	}
 
 	v0 := &PublicCodeV0{}
-	results := decode(v0, file)
+	results, _ := decode([]byte(yaml), v0, file)
 	if results == nil {
 		t.Error("expected error for unknown field")
 	}
@@ -68,7 +68,7 @@ name:
 	}
 
 	v0 := &PublicCodeV0{}
-	results := decode(v0, file)
+	results, _ := decode([]byte(yaml), v0, file)
 	if results == nil {
 		t.Error("expected error for wrong type")
 	}
@@ -208,7 +208,7 @@ foo: 1
 				t.Fatalf("unexpected parse error: %v", err)
 			}
 
-			got := decode(&PublicCodeV0{}, file)
+			got, _ := decode([]byte(test.yaml), &PublicCodeV0{}, file)
 			if got.Error() != test.want.Error() {
 				t.Errorf("got:\n%v\nwant:\n%v", got, test.want)
 			}
@@ -279,7 +279,7 @@ description:
 
 			v0 := &PublicCodeV0{}
 
-			got := decode(v0, file)
+			got, _ := decode([]byte(test.yaml), v0, file)
 			if got.Error() != test.want.Error() {
 				t.Errorf("got:\n%v\nwant:\n%v", got, test.want)
 			}
@@ -422,7 +422,7 @@ func TestDecodeTaggedMappingAsList(t *testing.T) {
 			}
 
 			var document PublicCodeV0
-			results := decode(&document, file)
+			results, _ := decode([]byte(input), &document, file)
 			if len(results) != 1 {
 				t.Fatalf("expected one decoding error, got %v", results)
 			}
@@ -430,5 +430,22 @@ func TestDecodeTaggedMappingAsList(t *testing.T) {
 				t.Fatalf("expected ValidationError, got %T", results[0])
 			}
 		})
+	}
+}
+
+func TestDecodeUnknownFieldAliasChain(t *testing.T) {
+	data, err := os.ReadFile("testdata/v0/invalid/unknown_field_alias_chain.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := parser.ParseBytes(data, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var document PublicCodeV0
+	results, wrongTypes := decode(data, &document, file)
+	if len(results) != 11 || len(wrongTypes) != 0 || document.Name != "Medusa" {
+		t.Fatalf("unexpected decoded result: name=%q, wrong types=%v, errors=%v", document.Name, wrongTypes, results)
 	}
 }

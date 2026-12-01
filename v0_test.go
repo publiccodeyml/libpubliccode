@@ -53,6 +53,19 @@ func TestValidWithWarningTestcasesV0_NoNetwork(t *testing.T) {
 
 func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 	expected := map[string]error{
+		"platforms_alias_wrong_type.yml": ValidationResults{
+			ValidationError{Key: "platforms", Description: "wrong type for this field", Line: 6, Column: 1},
+		},
+		"description_en_screenshots_wrong_type.yml": ValidationResults{
+			ValidationError{File: "", Key: "description.en-GB.screenshots[0]", Description: "wrong type for this field", Line: 38, Column: 9},
+		},
+		"description_en_shortDescription_wrong_type.yml": ValidationResults{
+			ValidationError{File: "", Key: "description.en-GB.shortDescription", Description: "wrong type for this field", Line: 19, Column: 5},
+		},
+		"maintenance_type_wrong_type.yml": ValidationResults{
+			ValidationError{File: "", Key: "maintenance.type", Description: "wrong type for this field", Line: 42, Column: 3},
+		},
+
 		// logo
 		"logo_missing_file.yml": ValidationResults{
 			ValidationError{File: "", Key: "logo", Description: "no such file: " + cwd + "/testdata/v0/invalid/no-network/no_such_file.png", Line: 18, Column: 1},
@@ -90,23 +103,15 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 		// YAML 1.1 boolean aliases must be rejected
 		"localisation_localisationReady_yaml11_yes.yml": ValidationResults{
 			ValidationError{File: "", Key: "localisation.localisationReady", Description: "wrong type for this field", Line: 51, Column: 3},
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "localisationReady is a required field", Line: 51, Column: 3},
-			ValidationError{File: "", Key: "localisation.availableLanguages", Description: "availableLanguages is a required field", Line: 52, Column: 3},
 		},
 		"localisation_localisationReady_yaml11_no.yml": ValidationResults{
 			ValidationError{File: "", Key: "localisation.localisationReady", Description: "wrong type for this field", Line: 51, Column: 3},
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "localisationReady is a required field", Line: 51, Column: 3},
-			ValidationError{File: "", Key: "localisation.availableLanguages", Description: "availableLanguages is a required field", Line: 52, Column: 3},
 		},
 		"localisation_localisationReady_yaml11_on.yml": ValidationResults{
 			ValidationError{File: "", Key: "localisation.localisationReady", Description: "wrong type for this field", Line: 51, Column: 3},
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "localisationReady is a required field", Line: 51, Column: 3},
-			ValidationError{File: "", Key: "localisation.availableLanguages", Description: "availableLanguages is a required field", Line: 52, Column: 3},
 		},
 		"localisation_localisationReady_yaml11_off.yml": ValidationResults{
 			ValidationError{File: "", Key: "localisation.localisationReady", Description: "wrong type for this field", Line: 51, Column: 3},
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "localisationReady is a required field", Line: 51, Column: 3},
-			ValidationError{File: "", Key: "localisation.availableLanguages", Description: "availableLanguages is a required field", Line: 52, Column: 3},
 		},
 
 		// maintenance
@@ -114,7 +119,7 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationError{File: "", Key: "", Description: "mapping key \"type\" already defined at [42:3]", Line: 44, Column: 3},
 		},
 		"maintenance_scalar_next_line.yml": ValidationResults{
-			ValidationError{Description: "wrong type for this field", Line: 3, Column: 3},
+			ValidationError{Key: "maintenance", Description: "wrong type for this field", Line: 2, Column: 1},
 			ValidationError{Key: "legal.license", Description: "license is a required field", Line: 0, Column: 0},
 			ValidationError{Key: "localisation.localisationReady", Description: "localisationReady is a required field", Line: 0, Column: 0},
 			ValidationError{Key: "localisation.availableLanguages", Description: "availableLanguages is a required field", Line: 0, Column: 0},
@@ -124,11 +129,9 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationError{Key: "developmentStatus", Description: "developmentStatus is a required field", Line: 1, Column: 1},
 			ValidationError{Key: "softwareType", Description: "softwareType is a required field", Line: 1, Column: 1},
 			ValidationError{Key: "description", Description: "description is a required field", Line: 1, Column: 1},
-			ValidationError{Key: "maintenance.type", Description: "type is a required field", Line: 3, Column: 3},
 		},
 		"maintenance_unknown_field.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.zzzMaintenance", Description: "unknown field \"zzzMaintenance\"", Line: 44, Column: 3},
-			ValidationError{File: "", Key: "maintenance.type", Description: "type is a required field", Line: 42, Column: 3},
 		},
 
 		// supports
@@ -145,7 +148,23 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 			t.Errorf("No expected data for file %s", baseName)
 		}
 		t.Run(file, func(t *testing.T) {
-			err := parseNoNetwork(file)
+			p, err := NewParser(ParserConfig{DisableNetwork: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			doc, err := p.Parse(file)
+			if baseName == "platforms_alias_wrong_type.yml" {
+				v0, ok := doc.(PublicCodeV0)
+				if !ok {
+					t.Fatalf("unexpected document type %T", doc)
+				}
+
+				if v0.Name != "Medusa" {
+					t.Errorf("valid anchored name lost: %q", v0.Name)
+				}
+			}
+
 			checkParseErrors(t, err, testType{file, expected[baseName]})
 		})
 	}
@@ -173,7 +192,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"name_nil.yml":     ValidationResults{ValidationError{File: "", Key: "name", Description: "name is a required field", Line: 4, Column: 1}},
 		"name_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "name", Description: "wrong type for this field", Line: 4, Column: 1},
-			ValidationError{File: "", Key: "name", Description: "name is a required field", Line: 4, Column: 1},
 		},
 
 		// applicationSuite
@@ -183,7 +201,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"url_missing.yml": ValidationResults{ValidationError{File: "", Key: "url", Description: "url is a required field", Line: 1, Column: 1}},
 		"url_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "url", Description: "wrong type for this field", Line: 6, Column: 1},
-			ValidationError{File: "", Key: "url", Description: "url is a required field", Line: 6, Column: 1},
 		},
 		"url_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "url", Description: "url must be a valid URL", Line: 6, Column: 1},
@@ -210,7 +227,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 
 		// isBasedOn
 		"isBasedOn_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "isBasedOn.foobar", Description: "wrong type for this field", Line: 10, Column: 5},
+			ValidationError{File: "", Key: "isBasedOn", Description: "wrong type for this field", Line: 9, Column: 1},
 		},
 		"isBasedOn_bad_url_array.yml": ValidationResults{
 			ValidationError{File: "", Key: "isBasedOn[1]", Description: "isBasedOn[1] must be a valid URL", Line: 11, Column: 5},
@@ -301,7 +318,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "organisation.uri", Description: "uri is not a valid URI", Line: 19, Column: 3},
 		},
 		"organisation_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "organisation[0]", Description: "wrong type for this field", Line: 18, Column: 5},
+			ValidationError{File: "", Key: "organisation", Description: "wrong type for this field", Line: 16, Column: 1},
 		},
 		"organisation_uri_missing.yml": ValidationResults{
 			ValidationError{File: "", Key: "organisation.uri", Description: "uri is a required field", Line: 18, Column: 3},
@@ -322,7 +339,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationWarning{File: "", Key: "inputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 14, Column: 1},
 		},
 		"inputTypes_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "inputTypes.foobar", Description: "wrong type for this field", Line: 15, Column: 5},
+			ValidationError{File: "", Key: "inputTypes", Description: "wrong type for this field", Line: 14, Column: 1},
 		},
 
 		// outputTypes
@@ -331,7 +348,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationWarning{File: "", Key: "outputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 14, Column: 1},
 		},
 		"outputTypes_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "outputTypes.foobar", Description: "wrong type for this field", Line: 15, Column: 5},
+			ValidationError{File: "", Key: "outputTypes", Description: "wrong type for this field", Line: 14, Column: 1},
 		},
 
 		// platforms
@@ -339,7 +356,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"platforms_empty.yml":   ValidationResults{ValidationError{File: "", Key: "platforms", Description: "platforms must contain more than 0 items", Line: 6, Column: 1}},
 		"platforms_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "platforms", Description: "wrong type for this field", Line: 9, Column: 1},
-			ValidationError{File: "", Key: "platforms", Description: "platforms is a required field", Line: 9, Column: 1},
 		},
 
 		// categories
@@ -355,7 +371,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "fundedBy[0].uri", Description: "uri is not a valid URI", Line: 19, Column: 5},
 		},
 		"fundedBy_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "fundedBy.name", Description: "wrong type for this field", Line: 18, Column: 3},
+			ValidationError{File: "", Key: "fundedBy", Description: "wrong type for this field", Line: 16, Column: 1},
 		},
 		"fundedBy_uri_missing.yml": ValidationResults{
 			ValidationError{File: "", Key: "fundedBy[0].uri", Description: "uri is a required field", Line: 18, Column: 5},
@@ -384,7 +400,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"developmentStatus_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "developmentStatus", Description: "wrong type for this field", Line: 16, Column: 1},
-			ValidationError{File: "", Key: "developmentStatus", Description: "developmentStatus is a required field", Line: 16, Column: 1},
 		},
 
 		// softwareType
@@ -396,7 +411,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"softwareType_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "softwareType", Description: "wrong type for this field", Line: 17, Column: 1},
-			ValidationError{File: "", Key: "softwareType", Description: "softwareType is a required field", Line: 17, Column: 1},
 		},
 
 		// intendedAudience
@@ -441,7 +455,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"description_en_localisedName_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.localisedName", Description: "wrong type for this field", Line: 21, Column: 5},
-			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 18, Column: 1},
 		},
 		"description_en_genericName_too_long.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.genericName", Description: "genericName must be a maximum of 35 characters in length", Line: 22, Column: 5},
@@ -473,14 +486,12 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"description_en_documentation_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.documentation", Description: "wrong type for this field", Line: 25, Column: 5},
-			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 20, Column: 1},
 		},
 		"description_en_apiDocumentation_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "apiDocumentation must be an HTTP URL", Line: 41, Column: 5},
 		},
 		"description_en_apiDocumentation_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "wrong type for this field", Line: 43, Column: 5},
-			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 20, Column: 1},
 		},
 		"description_en_screenshots_missing_file.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.screenshots[0]", Description: "'no_such_file.png' is not an image: no such file: " + cwd + "/testdata/v0/invalid/no_such_file.png", Line: 42, Column: 9},
@@ -490,7 +501,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"description_en_awards_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.awards", Description: "wrong type for this field", Line: 40, Column: 5},
-			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 18, Column: 1},
 		},
 		"description_en_videos_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.videos[0]", Description: "videos[0] must be an HTTP URL", Line: 41, Column: 9},
@@ -510,7 +520,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"legal_missing.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 0, Column: 0}},
 		"legal_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "legal", Description: "wrong type for this field", Line: 46, Column: 1},
-			ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 46, Column: 8},
 		},
 		"legal_license_missing.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 41, Column: 3}},
 		"legal_license_invalid.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
@@ -530,7 +539,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		// maintenance
 		// maintenance.*
 		"maintenance_type_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.type", Description: "type is a required field", Line: 47, Column: 3},
+			ValidationError{Key: "maintenance.type", Description: "type is a required field", Line: 47, Column: 3},
 		},
 		"maintenance_type_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.type", Description: "type must be one of the following: \"internal\", \"contract\", \"community\" or \"none\"", Line: 45, Column: 3},
@@ -561,7 +570,6 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"maintenance_contractors_invalid_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contractors", Description: "wrong type for this field", Line: 47, Column: 3},
-			ValidationError{File: "", Key: "maintenance.type", Description: "type is a required field", Line: 44, Column: 3},
 		},
 		"maintenance_contractors_name_missing.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contractors[0].name", Description: "name is a required field", Line: 47, Column: 7},
@@ -607,19 +615,24 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "dependsOn.proprietary[0].name", Description: "name is a required field", Line: 55, Column: 7},
 		},
 		"dependsOn_open_name_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "dependsOn.open[0]", Description: "wrong type for this field", Line: 56, Column: 7},
+			ValidationError{File: "", Key: "dependsOn.open[0].name", Description: "wrong type for this field", Line: 56, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
 		},
 		"dependsOn_open_versionMin_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].versionMin", Description: "wrong type for this field", Line: 57, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
 		},
 		"dependsOn_open_versionMax_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].versionMax", Description: "wrong type for this field", Line: 57, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
 		},
 		"dependsOn_open_version_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].version", Description: "wrong type for this field", Line: 57, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
 		},
 		"dependsOn_open_optional_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].optional", Description: "wrong type for this field", Line: 57, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
 		},
 
 		// it.*
@@ -685,8 +698,24 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "description.en-GB.zzzDescription", Description: "unknown field \"zzzDescription\"", Line: 23, Column: 5},
 			ValidationError{File: "", Key: "maintenance.contacts[0].zzzContact", Description: "unknown field \"zzzContact\"", Line: 51, Column: 7},
 			ValidationError{File: "", Key: "zzzLast", Description: "unknown field \"zzzLast\"", Line: 58, Column: 1},
-			ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 20, Column: 1},
-			ValidationError{File: "", Key: "maintenance.type", Description: "type is a required field", Line: 47, Column: 3},
+		},
+		"unknown_field_two_keys.yml": ValidationResults{
+			ValidationError{File: "", Key: "foobar", Description: "unknown field \"foobar\"", Line: 5, Column: 1},
+			ValidationError{File: "", Key: "maintenance.bazqux", Description: "unknown field \"bazqux\"", Line: 45, Column: 3},
+		},
+		"unknown_field_alias_chain.yml": ValidationResults{
+			ValidationError{Key: "a3", Description: "YAML aliases expand to more than 10000 nodes", Line: 6, Column: 45},
+		},
+		"unknown_field_anchor.yml": ValidationResults{
+			ValidationError{File: "", Key: "base", Description: "unknown field \"base\"", Line: 3, Column: 1},
+		},
+		"wrong_type_anchor.yml": ValidationResults{
+			ValidationError{File: "", Key: "localisation", Description: "wrong type for this field", Line: 47, Column: 1},
+			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 52, Column: 1},
+		},
+		"wrong_type_two_values.yml": ValidationResults{
+			ValidationError{File: "", Key: "name", Description: "wrong type for this field", Line: 4, Column: 1},
+			ValidationError{File: "", Key: "maintenance.type", Description: "wrong type for this field", Line: 43, Column: 3},
 		},
 	}
 

@@ -3,11 +3,15 @@ package validators
 import (
 	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 
 	ut "github.com/go-playground/universal-translator"
 	"github.com/go-playground/validator/v10"
 )
+
+// wellFormedDate matches the YYYY-MM-DD shape without checking the calendar.
+var wellFormedDate = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
 
 func New() *validator.Validate {
 	validate := validator.New(validator.WithRequiredStructEnabled())
@@ -78,8 +82,11 @@ func RegisterLocalErrorMessages(v *validator.Validate, trans ut.Translator) erro
 			override: true,
 		},
 		{
-			tag:         "date",
-			translation: "{0} must be a date with format 'YYYY-MM-DD'",
+			// The date alias rejects both malformed values and well-formed
+			// dates missing from the calendar, like 2023-02-30: tell them apart.
+			tag:             "date",
+			customRegisFunc: registerDateTranslations,
+			customTransFunc: translateDate,
 		},
 		{
 			// Override the default error with a more user friendly one
@@ -326,6 +333,30 @@ func translateFunc(ut ut.Translator, fe validator.FieldError) string {
 	if err != nil {
 		return fe.Error()
 	}
+
+	return t
+}
+
+func registerDateTranslations(ut ut.Translator) error {
+	if err := ut.Add("date", "{0} must be a date with format 'YYYY-MM-DD'", false); err != nil {
+		return fmt.Errorf("registering translation: %w", err)
+	}
+
+	if err := ut.Add("date_nonexistent", "{0} must be a date that exists in the calendar", false); err != nil {
+		return fmt.Errorf("registering translation: %w", err)
+	}
+
+	return nil
+}
+
+func translateDate(ut ut.Translator, fe validator.FieldError) string {
+	key := "date"
+
+	if val, _ := fe.Value().(string); wellFormedDate.MatchString(val) {
+		key = "date_nonexistent"
+	}
+
+	t, _ := ut.T(key, fe.Field())
 
 	return t
 }

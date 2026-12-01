@@ -256,6 +256,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"releaseDate_datetime.yml": ValidationResults{
 			ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date with format 'YYYY-MM-DD'", Line: 8, Column: 1},
 		},
+		"releaseDate_nonexistent.yml": ValidationResults{
+			ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date that exists in the calendar", Line: 8, Column: 1},
+		},
 
 		// logo
 		"logo_wrong_type.yml": ValidationResults{
@@ -582,6 +585,9 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"maintenance_contractors_until_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contractors[0].until", Description: "until must be a date with format 'YYYY-MM-DD'", Line: 49, Column: 7},
+		},
+		"maintenance_contractors_until_nonexistent.yml": ValidationResults{
+			ValidationError{File: "", Key: "maintenance.contractors[0].until", Description: "until must be a date that exists in the calendar", Line: 49, Column: 7},
 		},
 		"maintenance_contractors_email_invalid.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contractors[0].email", Description: "email must be a valid email address", Line: 50, Column: 8},

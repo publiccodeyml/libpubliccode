@@ -2,7 +2,6 @@ publiccodeYmlVersion: "0"
 
 name: Medusa
 url: "https://github.com/italia/developers.italia.it.git"
-softwareVersion: "dev"
 
 # Should NOT validate: releaseDate is a datetime instead of a date
 releaseDate: "2011-01-01 20:04:05"

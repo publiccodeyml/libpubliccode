@@ -1,13 +1,7 @@
 publiccodeYmlVersion: "0"
 
 name: Medusa
-applicationSuite: MegaProductivitySuite
 url: "https://github.com/italia/developers.italia.it.git"
-landingURL: "https://developers.italia.it"
-
-isBasedOn: ["https://github.com/italia/developers.italia.it.git"]
-softwareVersion: "1.0"
-releaseDate: 2017-04-15
 
 platforms:
   - android
@@ -16,16 +10,9 @@ platforms:
 categories:
   - cloud-management
 
-roadmap: "https://designers.italia.it/roadmap/"
-
 developmentStatus: development
 
 softwareType: "standalone/other"
-
-intendedAudience:
-  countries:
-    - IT
-    - DE
 
 description:
   en:
@@ -74,18 +61,6 @@ localisation:
     - it
     - fr
     - de
-
-dependsOn:
-  proprietary:
-    - name: Oracle
-      versionMin: "11.4"
-  hardware:
-    - name: NFC Reader
-      optional: true
-    - name: NFC Reader1
-      optional: true
-    - name: NFC Reader2
-      optional: true
 
 IT:
   countryExtensionVersion: "1.0"

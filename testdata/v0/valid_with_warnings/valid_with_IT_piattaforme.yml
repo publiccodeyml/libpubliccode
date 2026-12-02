@@ -4,13 +4,7 @@
 publiccodeYmlVersion: "0"
 
 name: Medusa
-applicationSuite: MegaProductivitySuite
 url: "https://github.com/italia/developers.italia.it.git"
-landingURL: "https://developers.italia.it"
-
-isBasedOn: ["https://github.com/italia/developers.italia.it.git"]
-softwareVersion: "1.0"
-releaseDate: 2017-04-15
 
 platforms:
   - android
@@ -124,16 +118,9 @@ categories:
   - website-builder
   - workflow-management
 
-roadmap: "https://designers.italia.it/roadmap/"
-
 developmentStatus: development
 
 softwareType: "standalone/other"
-
-intendedAudience:
-  countries:
-    - IT
-    - DE
 
 description:
   en:
@@ -168,10 +155,6 @@ legal:
   license: AGPL-3.0-or-later
   mainCopyrightOwner: City of Chicago
 
-organisation:
-  name: PCM
-  uri: urn:x-italian-pa:c_h501
-
 maintenance:
   type: "contract"
 
@@ -202,15 +185,6 @@ localisation:
     - fr
     - de
     - sl-IT-nedis
-
-dependsOn:
-  proprietary:
-    - name: Oracle
-      versionMin: "11.4"
-    - name: IBM SoftLayer
-  hardware:
-    - name: NFC Reader
-      optional: true
 
 IT:
   piattaforme:

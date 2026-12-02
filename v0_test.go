@@ -15,8 +15,8 @@ func TestValidTestcasesV0_NoNetwork(t *testing.T) {
 func TestValidWithWarningTestcasesV0_NoNetwork(t *testing.T) {
 	expected := map[string]error{
 		"authorsFile.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 63, Column: 3},
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 95, Column: 1},
+			ValidationWarning{File: "", Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 86, Column: 1},
 		},
 		"license_deprecated.yml": ValidationResults{
 			ValidationWarning{Key: "legal.license", Description: "'GPL-3.0' is a DEPRECATED SPDX license identifier. Use 'GPL-3.0-only' or 'GPL-3.0-or-later' instead", Line: 39, Column: 3},
@@ -81,20 +81,20 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 
 		// logo
 		"logo_missing_file.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "no such file: " + cwd + "/testdata/v0/invalid/no-network/no_such_file.png", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "no such file: " + cwd + "/testdata/v0/invalid/no-network/no_such_file.png", Line: 17, Column: 1},
 		},
 		"logo_invalid_png.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "image: unknown format", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "image: unknown format", Line: 17, Column: 1},
 		},
 
 		// landingURL
 		"landingURL_invalid.yml": ValidationResults{
 			// Just a syntax check here, no check for reachability as network is disabled
-			ValidationError{File: "", Key: "landingURL", Description: "landingURL must be an HTTP URL", Line: 8, Column: 1},
-			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 21, Column: 1},
-			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 62, Column: 5},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 102, Column: 3},
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 118, Column: 1},
+			ValidationError{File: "", Key: "landingURL", Description: "landingURL must be an HTTP URL", Line: 7, Column: 1},
+			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 16, Column: 1},
+			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 50, Column: 5},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 90, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 106, Column: 1},
 		},
 
 		// url, landingURL, isBasedOn and roadmap
@@ -109,22 +109,22 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 
 		// monochromeLogo
 		"monochromeLogo_invalid_png.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 18, Column: 1},
-			ValidationError{File: "", Key: "monochromeLogo", Description: "image: unknown format", Line: 18, Column: 1},
+			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 17, Column: 1},
+			ValidationError{File: "", Key: "monochromeLogo", Description: "image: unknown format", Line: 17, Column: 1},
 		},
 
 		// YAML 1.1 boolean aliases must be rejected
 		"localisation_localisationReady_yaml11_yes.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 51, Column: 3},
+			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 49, Column: 3},
 		},
 		"localisation_localisationReady_yaml11_no.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 51, Column: 3},
+			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 49, Column: 3},
 		},
 		"localisation_localisationReady_yaml11_on.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 51, Column: 3},
+			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 49, Column: 3},
 		},
 		"localisation_localisationReady_yaml11_off.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 51, Column: 3},
+			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 49, Column: 3},
 		},
 		"localisation_localisationReady_quoted.yml": ValidationResults{
 			ValidationError{File: "", Key: "localisation.localisationReady", Description: "must be true or false", Line: 51, Column: 3},
@@ -234,46 +234,46 @@ func TestInvalidTestcasesV0(t *testing.T) {
 
 		// landingURL
 		"landingURL_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "landingURL", Description: "must be a string", Line: 8, Column: 1},
-			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 21, Column: 1},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 98, Column: 3},
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 114, Column: 1},
+			ValidationError{File: "", Key: "landingURL", Description: "must be a string", Line: 7, Column: 1},
+			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 16, Column: 1},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 86, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 102, Column: 1},
 		},
 		"landingURL_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "landingURL", Description: "landingURL must be an HTTP URL", Line: 8, Column: 1},
-			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 21, Column: 1},
-			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 62, Column: 5},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 102, Column: 3},
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 118, Column: 1},
+			ValidationError{File: "", Key: "landingURL", Description: "landingURL must be an HTTP URL", Line: 7, Column: 1},
+			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 16, Column: 1},
+			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 50, Column: 5},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 90, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 106, Column: 1},
 		},
 
 		// isBasedOn
 		"isBasedOn_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "isBasedOn", Description: "must be a string or a list", Line: 9, Column: 1},
+			ValidationError{File: "", Key: "isBasedOn", Description: "must be a string or a list", Line: 7, Column: 1},
 		},
 		"isBasedOn_bad_url_array.yml": ValidationResults{
-			ValidationError{File: "", Key: "isBasedOn[1]", Description: "isBasedOn[1] must be a valid URL", Line: 11, Column: 5},
+			ValidationError{File: "", Key: "isBasedOn[1]", Description: "isBasedOn[1] must be a valid URL", Line: 9, Column: 5},
 		},
 		"isBasedOn_bad_url_string.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "isBasedOn", Description: "The single string form is DEPRECATED and will be removed in the future. Use a one element array instead", Line: 9, Column: 1},
-			ValidationError{File: "", Key: "isBasedOn[0]", Description: "isBasedOn[0] must be a valid URL", Line: 9, Column: 1},
+			ValidationWarning{File: "", Key: "isBasedOn", Description: "The single string form is DEPRECATED and will be removed in the future. Use a one element array instead", Line: 7, Column: 1},
+			ValidationError{File: "", Key: "isBasedOn[0]", Description: "isBasedOn[0] must be a valid URL", Line: 7, Column: 1},
 		},
 
 		// softwareVersion
 		"softwareVersion_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "softwareVersion", Description: "must be a string", Line: 8, Column: 1},
+			ValidationError{File: "", Key: "softwareVersion", Description: "must be a string", Line: 7, Column: 1},
 		},
 
 		// releaseDate
-		"releaseDate_empty.yml": ValidationResults{ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date with format 'YYYY-MM-DD'", Line: 8, Column: 1}},
+		"releaseDate_empty.yml": ValidationResults{ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date with format 'YYYY-MM-DD'", Line: 7, Column: 1}},
 		"releaseDate_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "releaseDate", Description: "must be a string", Line: 8, Column: 1},
+			ValidationError{File: "", Key: "releaseDate", Description: "must be a string", Line: 7, Column: 1},
 		},
 		"releaseDate_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date with format 'YYYY-MM-DD'", Line: 8, Column: 1},
+			ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date with format 'YYYY-MM-DD'", Line: 7, Column: 1},
 		},
 		"releaseDate_datetime.yml": ValidationResults{
-			ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date with format 'YYYY-MM-DD'", Line: 8, Column: 1},
+			ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date with format 'YYYY-MM-DD'", Line: 7, Column: 1},
 		},
 		"releaseDate_nonexistent.yml": ValidationResults{
 			ValidationError{File: "", Key: "releaseDate", Description: "releaseDate must be a date that exists in the calendar", Line: 8, Column: 1},
@@ -281,40 +281,40 @@ func TestInvalidTestcasesV0(t *testing.T) {
 
 		// logo
 		"logo_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "must be a string", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "must be a string", Line: 17, Column: 1},
 		},
 		"logo_unsupported_extension.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "invalid file extension for: " + cwd + "/testdata/v0/invalid/logo.mpg", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "invalid file extension for: " + cwd + "/testdata/v0/invalid/logo.mpg", Line: 17, Column: 1},
 		},
 		"logo_missing_file.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "no such file: " + cwd + "/testdata/v0/invalid/no_such_file.png", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "no such file: " + cwd + "/testdata/v0/invalid/no_such_file.png", Line: 17, Column: 1},
 		},
 		"logo_absolute_path.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "is an absolute path. Only relative paths or HTTP(s) URLs allowed", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "is an absolute path. Only relative paths or HTTP(s) URLs allowed", Line: 17, Column: 1},
 		},
 		"logo_outside_repository.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "refers to a file outside the repository", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "refers to a file outside the repository", Line: 17, Column: 1},
 		},
 		"logo_file_scheme.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 17, Column: 1},
 		},
 		"logo_file_scheme2.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 17, Column: 1},
 		},
 		"logo_file_scheme3.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 17, Column: 1},
 		},
 		"logo_file_scheme_uppercase.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 17, Column: 1},
 		},
 		"logo_file_scheme_mixed_case.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 17, Column: 1},
 		},
 		"logo_ftp_scheme.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "has an unsupported URL scheme 'ftp'. Only relative paths or HTTP(s) URLs allowed", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "has an unsupported URL scheme 'ftp'. Only relative paths or HTTP(s) URLs allowed", Line: 17, Column: 1},
 		},
 		"logo_data_scheme.yml": ValidationResults{
-			ValidationError{File: "", Key: "logo", Description: "has an unsupported URL scheme 'data'. Only relative paths or HTTP(s) URLs allowed", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "logo", Description: "has an unsupported URL scheme 'data'. Only relative paths or HTTP(s) URLs allowed", Line: 17, Column: 1},
 		},
 		// Local publiccode.yml and URL in logo: should look for the logo remotely
 		"logo_missing_url.yml": ValidationResults{
@@ -323,19 +323,19 @@ func TestInvalidTestcasesV0(t *testing.T) {
 
 		// monochromeLogo
 		"monochromeLogo_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "monochromeLogo", Description: "must be a string", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "monochromeLogo", Description: "must be a string", Line: 17, Column: 1},
 		},
 		"monochromeLogo_unsupported_extension.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 18, Column: 1},
-			ValidationError{File: "", Key: "monochromeLogo", Description: "invalid file extension for: " + cwd + "/testdata/v0/invalid/monochromeLogo.mpg", Line: 18, Column: 1},
+			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 17, Column: 1},
+			ValidationError{File: "", Key: "monochromeLogo", Description: "invalid file extension for: " + cwd + "/testdata/v0/invalid/monochromeLogo.mpg", Line: 17, Column: 1},
 		},
 		"monochromeLogo_missing_file.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 18, Column: 1},
-			ValidationError{File: "", Key: "monochromeLogo", Description: "no such file: " + cwd + "/testdata/v0/invalid/no_such_file.png", Line: 18, Column: 1},
+			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 17, Column: 1},
+			ValidationError{File: "", Key: "monochromeLogo", Description: "no such file: " + cwd + "/testdata/v0/invalid/no_such_file.png", Line: 17, Column: 1},
 		},
 		"monochromeLogo_outside_repository.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 18, Column: 1},
-			ValidationError{File: "", Key: "monochromeLogo", Description: "refers to a file outside the repository", Line: 18, Column: 1},
+			ValidationWarning{File: "", Key: "monochromeLogo", Description: "This key is DEPRECATED and will be removed in the future. Use 'logo' instead", Line: 17, Column: 1},
+			ValidationError{File: "", Key: "monochromeLogo", Description: "refers to a file outside the repository", Line: 17, Column: 1},
 		},
 
 		// organisation
@@ -360,27 +360,27 @@ func TestInvalidTestcasesV0(t *testing.T) {
 
 		// inputTypes
 		"inputTypes_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "inputTypes[1]", Description: "inputTypes[1] is not a valid MIME type", Line: 16, Column: 7},
-			ValidationWarning{File: "", Key: "inputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 14, Column: 1},
+			ValidationError{File: "", Key: "inputTypes[1]", Description: "inputTypes[1] is not a valid MIME type", Line: 15, Column: 7},
+			ValidationWarning{File: "", Key: "inputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 13, Column: 1},
 		},
 		"inputTypes_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "inputTypes", Description: "must be a list", Line: 14, Column: 1},
+			ValidationError{File: "", Key: "inputTypes", Description: "must be a list", Line: 13, Column: 1},
 		},
 
 		// outputTypes
 		"outputTypes_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "outputTypes[1]", Description: "outputTypes[1] is not a valid MIME type", Line: 16, Column: 7},
-			ValidationWarning{File: "", Key: "outputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 14, Column: 1},
+			ValidationError{File: "", Key: "outputTypes[1]", Description: "outputTypes[1] is not a valid MIME type", Line: 15, Column: 7},
+			ValidationWarning{File: "", Key: "outputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 13, Column: 1},
 		},
 		"outputTypes_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "outputTypes", Description: "must be a list", Line: 14, Column: 1},
+			ValidationError{File: "", Key: "outputTypes", Description: "must be a list", Line: 13, Column: 1},
 		},
 
 		// platforms
 		"platforms_missing.yml": ValidationResults{ValidationError{File: "", Key: "platforms", Description: "platforms is a required field", Line: 1, Column: 1}},
 		"platforms_empty.yml":   ValidationResults{ValidationError{File: "", Key: "platforms", Description: "platforms must contain more than 0 items", Line: 6, Column: 1}},
 		"platforms_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "platforms", Description: "must be a list", Line: 9, Column: 1},
+			ValidationError{File: "", Key: "platforms", Description: "must be a list", Line: 7, Column: 1},
 		},
 
 		// categories
@@ -388,7 +388,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 
 		// usedBy
 		"usedBy_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "usedBy", Description: "must be a list", Line: 14, Column: 1},
+			ValidationError{File: "", Key: "usedBy", Description: "must be a list", Line: 13, Column: 1},
 		},
 
 		// fundedBy
@@ -421,10 +421,10 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "developmentStatus", Description: "developmentStatus is a required field", Line: 1, Column: 1},
 		},
 		"developmentStatus_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "developmentStatus", Description: "developmentStatus must be one of the following: \"concept\", \"development\", \"beta\", \"stable\" or \"obsolete\"", Line: 16, Column: 1},
+			ValidationError{File: "", Key: "developmentStatus", Description: "developmentStatus must be one of the following: \"concept\", \"development\", \"beta\", \"stable\" or \"obsolete\"", Line: 14, Column: 1},
 		},
 		"developmentStatus_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "developmentStatus", Description: "must be a string", Line: 16, Column: 1},
+			ValidationError{File: "", Key: "developmentStatus", Description: "must be a string", Line: 14, Column: 1},
 		},
 
 		// softwareType
@@ -432,150 +432,150 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "softwareType", Description: "softwareType is a required field", Line: 1, Column: 1},
 		},
 		"softwareType_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "softwareType", Description: "softwareType must be one of the following: \"standalone/mobile\", \"standalone/iot\", \"standalone/desktop\", \"standalone/web\", \"standalone/backend\", \"standalone/other\", \"addon\", \"library\" or \"configurationFiles\"", Line: 17, Column: 1},
+			ValidationError{File: "", Key: "softwareType", Description: "softwareType must be one of the following: \"standalone/mobile\", \"standalone/iot\", \"standalone/desktop\", \"standalone/web\", \"standalone/backend\", \"standalone/other\", \"addon\", \"library\" or \"configurationFiles\"", Line: 15, Column: 1},
 		},
 		"softwareType_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "softwareType", Description: "must be a string", Line: 17, Column: 1},
+			ValidationError{File: "", Key: "softwareType", Description: "must be a string", Line: 15, Column: 1},
 		},
 
 		// intendedAudience
 		// intendedAudience.*
 		"intendedAudience_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience", Description: "must be a mapping", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "intendedAudience", Description: "must be a mapping", Line: 17, Column: 1},
 		},
 		"intendedAudience_countries_invalid_country.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience.countries[2]", Description: "countries[2] must be a valid ISO 3166-1 alpha-2 two-letter country code", Line: 22, Column: 7},
+			ValidationError{File: "", Key: "intendedAudience.countries[2]", Description: "countries[2] must be a valid ISO 3166-1 alpha-2 two-letter country code", Line: 21, Column: 7},
 		},
 		"intendedAudience_countries_invalid_iso_3166_1_alpha_2.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience.countries[2]", Description: "countries[2] must be a valid ISO 3166-1 alpha-2 two-letter country code", Line: 22, Column: 7},
+			ValidationError{File: "", Key: "intendedAudience.countries[2]", Description: "countries[2] must be a valid ISO 3166-1 alpha-2 two-letter country code", Line: 21, Column: 7},
 		},
 		"intendedAudience_countries_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience.countries", Description: "must be a list", Line: 19, Column: 5},
+			ValidationError{File: "", Key: "intendedAudience.countries", Description: "must be a list", Line: 18, Column: 5},
 		},
 		"intendedAudience_unsupportedCountries_invalid_country.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience.unsupportedCountries[0]", Description: "unsupportedCountries[0] must be a valid ISO 3166-1 alpha-2 two-letter country code", Line: 20, Column: 7},
-			ValidationWarning{File: "", Key: "intendedAudience.unsupportedCountries", Description: "This key is DEPRECATED and will be removed in the future. Use 'intendedAudience.countries' to list the targeted countries instead", Line: 18, Column: 3},
+			ValidationError{File: "", Key: "intendedAudience.unsupportedCountries[0]", Description: "unsupportedCountries[0] must be a valid ISO 3166-1 alpha-2 two-letter country code", Line: 19, Column: 7},
+			ValidationWarning{File: "", Key: "intendedAudience.unsupportedCountries", Description: "This key is DEPRECATED and will be removed in the future. Use 'intendedAudience.countries' to list the targeted countries instead", Line: 17, Column: 3},
 		},
 		"intendedAudience_unsupportedCountries_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience.unsupportedCountries", Description: "must be a list", Line: 19, Column: 3},
+			ValidationError{File: "", Key: "intendedAudience.unsupportedCountries", Description: "must be a list", Line: 18, Column: 3},
 		},
 		"intendedAudience_scope_invalid_scope.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience.scope[0]", Description: "scope[0] must be a valid scope (see https://publiccodeyml.github.io/v0/scope-list.html)", Line: 20, Column: 9},
+			ValidationError{File: "", Key: "intendedAudience.scope[0]", Description: "scope[0] must be a valid scope (see https://publiccodeyml.github.io/v0/scope-list.html)", Line: 19, Column: 9},
 		},
 		"intendedAudience_scope_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "intendedAudience.scope", Description: "must be a list", Line: 19, Column: 3},
+			ValidationError{File: "", Key: "intendedAudience.scope", Description: "must be a list", Line: 18, Column: 3},
 		},
 
 		// description
 		// description.*
 		"description_invalid_language.yml": ValidationResults{
-			ValidationError{File: "", Key: "description", Description: "description must be a valid BCP 47 language", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "description", Description: "description must be a valid BCP 47 language", Line: 16, Column: 1},
 		},
 		"description_missing.yml": ValidationResults{ValidationError{File: "", Key: "description", Description: "description is a required field", Line: 1, Column: 1}},
 		"description_empty.yml": ValidationResults{
 			ValidationError{File: "", Key: "description", Description: "description must contain more than 0 items", Line: 16, Column: 1},
 		},
 		"description_en_features_empty.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.features", Description: "features must contain more than 0 items", Line: 39, Column: 5},
+			ValidationError{File: "", Key: "description.en.features", Description: "features must contain more than 0 items", Line: 37, Column: 5},
 		},
 		"description_en_localisedName_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.localisedName", Description: "must be a string", Line: 21, Column: 5},
+			ValidationError{File: "", Key: "description.en.localisedName", Description: "must be a string", Line: 19, Column: 5},
 		},
 		"description_en_genericName_too_long.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.genericName", Description: "genericName must be a maximum of 35 characters in length", Line: 22, Column: 5},
-			ValidationWarning{File: "", Key: "description.en.genericName", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 22, Column: 5},
+			ValidationError{File: "", Key: "description.en.genericName", Description: "genericName must be a maximum of 35 characters in length", Line: 20, Column: 5},
+			ValidationWarning{File: "", Key: "description.en.genericName", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 20, Column: 5},
 		},
 		"description_en_shortDescription_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.shortDescription", Description: "shortDescription is a required field", Line: 20, Column: 5},
+			ValidationError{File: "", Key: "description.en.shortDescription", Description: "shortDescription is a required field", Line: 18, Column: 5},
 		},
 		"description_en_shortDescription_too_long.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.shortDescription", Description: "shortDescription must be a maximum of 150 characters in length", Line: 22, Column: 5},
 		},
 		"description_en_longDescription_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription is a required field", Line: 20, Column: 5},
+			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription is a required field", Line: 18, Column: 5},
 		},
 		"description_en_longDescription_too_long.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription must be a maximum of 10000 characters in length", Line: 27, Column: 5},
+			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription must be a maximum of 10000 characters in length", Line: 25, Column: 5},
 		},
 		"description_en_longDescription_too_short.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription must be at least 150 characters in length", Line: 27, Column: 5},
+			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription must be at least 150 characters in length", Line: 25, Column: 5},
 		},
 		"description_en_longDescription_too_short_grapheme_clusters.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription must be at least 150 characters in length", Line: 28, Column: 5},
+			ValidationError{File: "", Key: "description.en.longDescription", Description: "longDescription must be at least 150 characters in length", Line: 26, Column: 5},
 		},
 		"description_en_documentation_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.documentation", Description: "documentation must be an HTTP URL", Line: 25, Column: 5},
+			ValidationError{File: "", Key: "description.en.documentation", Description: "documentation must be an HTTP URL", Line: 22, Column: 5},
 		},
 		"description_en_documentation_ftp_scheme.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.documentation", Description: "documentation must be an HTTP URL", Line: 25, Column: 5},
 		},
 		"description_en_documentation_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.documentation", Description: "must be a string", Line: 25, Column: 5},
+			ValidationError{File: "", Key: "description.en.documentation", Description: "must be a string", Line: 22, Column: 5},
 		},
 		"description_en_apiDocumentation_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "apiDocumentation must be an HTTP URL", Line: 41, Column: 5},
+			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "apiDocumentation must be an HTTP URL", Line: 38, Column: 5},
 		},
 		"description_en_apiDocumentation_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "must be a string", Line: 43, Column: 5},
+			ValidationError{File: "", Key: "description.en.apiDocumentation", Description: "must be a string", Line: 40, Column: 5},
 		},
 		"description_en_screenshots_missing_file.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en.screenshots[0]", Description: "'no_such_file.png' is not an image: no such file: " + cwd + "/testdata/v0/invalid/no_such_file.png", Line: 42, Column: 9},
 		},
 		"description_en_screenshots_outside_repository.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.screenshots[0]", Description: "refers to a file outside the repository", Line: 42, Column: 9},
+			ValidationError{File: "", Key: "description.en.screenshots[0]", Description: "refers to a file outside the repository", Line: 40, Column: 9},
 		},
 		"description_en_awards_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.awards", Description: "must be a list", Line: 40, Column: 5},
+			ValidationError{File: "", Key: "description.en.awards", Description: "must be a list", Line: 38, Column: 5},
 		},
 		"description_en_videos_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "description.en.videos[0]", Description: "videos[0] must be an HTTP URL", Line: 41, Column: 9},
-			ValidationError{File: "", Key: "description.en.videos[1]", Description: "videos[1] is a required field", Line: 43, Column: 8},
-			ValidationError{File: "", Key: "description.en.videos[2]", Description: "videos[2] must be an HTTP URL", Line: 45, Column: 9},
-			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 39, Column: 5},
-			ValidationError{File: "", Key: "description.en.videos[0]", Description: "'ABC' is not a valid video URL supporting oEmbed: invalid oEmbed link: ABC", Line: 41, Column: 9},
-			ValidationError{File: "", Key: "description.en.videos[2]", Description: "'' is not a valid video URL supporting oEmbed: invalid oEmbed link: ", Line: 45, Column: 9},
+			ValidationError{File: "", Key: "description.en.videos[0]", Description: "videos[0] must be an HTTP URL", Line: 39, Column: 9},
+			ValidationError{File: "", Key: "description.en.videos[1]", Description: "videos[1] is a required field", Line: 41, Column: 8},
+			ValidationError{File: "", Key: "description.en.videos[2]", Description: "videos[2] must be an HTTP URL", Line: 43, Column: 9},
+			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 37, Column: 5},
+			ValidationError{File: "", Key: "description.en.videos[0]", Description: "'ABC' is not a valid video URL supporting oEmbed: invalid oEmbed link: ABC", Line: 39, Column: 9},
+			ValidationError{File: "", Key: "description.en.videos[2]", Description: "'' is not a valid video URL supporting oEmbed: invalid oEmbed link: ", Line: 43, Column: 9},
 		},
 		"description_en_videos_invalid_oembed.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 39, Column: 5},
-			ValidationError{File: "", Key: "description.en.videos[0]", Description: "'https://google.com' is not a valid video URL supporting oEmbed: invalid oEmbed link: https://google.com", Line: 41, Column: 9},
+			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 37, Column: 5},
+			ValidationError{File: "", Key: "description.en.videos[0]", Description: "'https://google.com' is not a valid video URL supporting oEmbed: invalid oEmbed link: https://google.com", Line: 39, Column: 9},
 		},
 
 		// legal
 		// legal.*
 		"legal_missing.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 0, Column: 0}},
 		"legal_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "legal", Description: "must be a mapping", Line: 46, Column: 1},
+			ValidationError{File: "", Key: "legal", Description: "must be a mapping", Line: 45, Column: 1},
 		},
-		"legal_license_missing.yml":             ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 41, Column: 3}},
-		"legal_license_invalid.yml":             ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
-		"legal_license_unbalanced_open.yml":     ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
-		"legal_license_unbalanced_trailing.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 42, Column: 3}},
+		"legal_license_missing.yml":             ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license is a required field", Line: 39, Column: 3}},
+		"legal_license_invalid.yml":             ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 40, Column: 3}},
+		"legal_license_unbalanced_open.yml":     ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 40, Column: 3}},
+		"legal_license_unbalanced_trailing.yml": ValidationResults{ValidationError{File: "", Key: "legal.license", Description: "license must be a valid license (see https://spdx.org/licenses)", Line: 40, Column: 3}},
 		"legal_authorsFile_outside_repository.yml": ValidationResults{
 			ValidationWarning{Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 40, Column: 3},
 			ValidationError{Key: "legal.authorsFile", Description: "refers to a file outside the repository", Line: 40, Column: 3},
 		},
 		"legal_authorsFile_missing_file.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 42, Column: 3},
-			ValidationError{File: "", Key: "legal.authorsFile", Description: "'" + cwd + "/testdata/v0/invalid/no_such_authors_file.txt' does not exist: no such file: " + cwd + "/testdata/v0/invalid/no_such_authors_file.txt", Line: 42, Column: 3},
+			ValidationWarning{File: "", Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 41, Column: 3},
+			ValidationError{File: "", Key: "legal.authorsFile", Description: "'" + cwd + "/testdata/v0/invalid/no_such_authors_file.txt' does not exist: no such file: " + cwd + "/testdata/v0/invalid/no_such_authors_file.txt", Line: 41, Column: 3},
 		},
 		"legal_authorsFile_file_scheme_uppercase.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 42, Column: 3},
-			ValidationError{File: "", Key: "legal.authorsFile", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 42, Column: 3},
+			ValidationWarning{File: "", Key: "legal.authorsFile", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 41, Column: 3},
+			ValidationError{File: "", Key: "legal.authorsFile", Description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed", Line: 41, Column: 3},
 		},
 
 		// maintenance
 		// maintenance.*
 		"maintenance_type_missing.yml": ValidationResults{
-			ValidationError{Key: "maintenance.type", Description: "type is a required field", Line: 47, Column: 3},
+			ValidationError{Key: "maintenance.type", Description: "type is a required field", Line: 45, Column: 3},
 		},
 		"maintenance_type_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.type", Description: "type must be one of the following: \"internal\", \"contract\", \"community\" or \"none\"", Line: 45, Column: 3},
+			ValidationError{File: "", Key: "maintenance.type", Description: "type must be one of the following: \"internal\", \"contract\", \"community\" or \"none\"", Line: 43, Column: 3},
 		},
 		"maintenance_contacts_missing_with_type_community.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts is a required field when \"type\" is \"community\"", Line: 44, Column: 3},
+			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts is a required field when \"type\" is \"community\"", Line: 42, Column: 3},
 		},
 		"maintenance_contacts_missing_with_type_internal.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts is a required field when \"type\" is \"internal\"", Line: 44, Column: 3},
+			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts is a required field when \"type\" is \"internal\"", Line: 42, Column: 3},
 		},
 		"maintenance_contacts_empty_with_type_community.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts must contain at least 1 item", Line: 47, Column: 3},
@@ -584,60 +584,60 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "maintenance.contacts", Description: "contacts must contain at least 1 item", Line: 47, Column: 3},
 		},
 		"maintenance_contacts_name_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contacts[0].name", Description: "name is a required field", Line: 47, Column: 7},
+			ValidationError{File: "", Key: "maintenance.contacts[0].name", Description: "name is a required field", Line: 45, Column: 7},
 		},
 		"maintenance_contacts_email_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contacts[0].email", Description: "email must be a valid email address", Line: 49, Column: 9},
+			ValidationError{File: "", Key: "maintenance.contacts[0].email", Description: "email must be a valid email address", Line: 47, Column: 9},
 		},
 		"maintenance_contractors_missing_with_type_contract.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors is a required field when \"type\" is \"contract\"", Line: 44, Column: 3},
+			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors is a required field when \"type\" is \"contract\"", Line: 42, Column: 3},
 		},
 		"maintenance_contractors_empty_with_type_contract.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors must contain at least 1 item", Line: 47, Column: 3},
 		},
 		"maintenance_contractors_invalid_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors", Description: "must be a list", Line: 47, Column: 3},
+			ValidationError{File: "", Key: "maintenance.contractors", Description: "must be a list", Line: 45, Column: 3},
 		},
 		"maintenance_contractors_name_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors[0].name", Description: "name is a required field", Line: 47, Column: 7},
+			ValidationError{File: "", Key: "maintenance.contractors[0].name", Description: "name is a required field", Line: 45, Column: 7},
 		},
 		"maintenance_contractors_until_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors[0].until", Description: "until is a required field", Line: 47, Column: 7},
+			ValidationError{File: "", Key: "maintenance.contractors[0].until", Description: "until is a required field", Line: 45, Column: 7},
 		},
 		"maintenance_contractors_until_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors[0].until", Description: "until must be a date with format 'YYYY-MM-DD'", Line: 49, Column: 7},
+			ValidationError{File: "", Key: "maintenance.contractors[0].until", Description: "until must be a date with format 'YYYY-MM-DD'", Line: 47, Column: 7},
 		},
 		"maintenance_contractors_until_nonexistent.yml": ValidationResults{
 			ValidationError{File: "", Key: "maintenance.contractors[0].until", Description: "until must be a date that exists in the calendar", Line: 49, Column: 7},
 		},
 		"maintenance_contractors_email_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors[0].email", Description: "email must be a valid email address", Line: 50, Column: 8},
+			ValidationError{File: "", Key: "maintenance.contractors[0].email", Description: "email must be a valid email address", Line: 48, Column: 8},
 		},
 		"maintenance_contractors_website_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors[0].website", Description: "website must be an HTTP URL", Line: 52, Column: 7},
+			ValidationError{File: "", Key: "maintenance.contractors[0].website", Description: "website must be an HTTP URL", Line: 50, Column: 7},
 		},
 		"maintenance_contractors_when_type_is_community.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors must not be present unless \"type\" is \"contract\"", Line: 46, Column: 3},
+			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors must not be present unless \"type\" is \"contract\"", Line: 44, Column: 3},
 		},
 		"maintenance_contractors_when_type_is_internal.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors must not be present unless \"type\" is \"contract\"", Line: 46, Column: 3},
+			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors must not be present unless \"type\" is \"contract\"", Line: 44, Column: 3},
 		},
 		"maintenance_contractors_when_type_is_none.yml": ValidationResults{
-			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors must not be present unless \"type\" is \"contract\"", Line: 46, Column: 3},
+			ValidationError{File: "", Key: "maintenance.contractors", Description: "contractors must not be present unless \"type\" is \"contract\"", Line: 44, Column: 3},
 		},
 
 		// localisation
 		"localisation_availableLanguages_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.availableLanguages", Description: "availableLanguages is a required field", Line: 50, Column: 3},
+			ValidationError{File: "", Key: "localisation.availableLanguages", Description: "availableLanguages is a required field", Line: 48, Column: 3},
 		},
 		"localisation_availableLanguages_empty.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.availableLanguages", Description: "availableLanguages must contain more than 0 items", Line: 52, Column: 3},
+			ValidationError{File: "", Key: "localisation.availableLanguages", Description: "availableLanguages must contain more than 0 items", Line: 50, Column: 3},
 		},
 		"localisation_availableLanguages_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.availableLanguages[0]", Description: "availableLanguages[0] must be a valid BCP 47 language", Line: 53, Column: 8},
+			ValidationError{File: "", Key: "localisation.availableLanguages[0]", Description: "availableLanguages[0] must be a valid BCP 47 language", Line: 51, Column: 8},
 		},
 		"localisation_localisationReady_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.localisationReady", Description: "localisationReady is a required field", Line: 52, Column: 3},
+			ValidationError{File: "", Key: "localisation.localisationReady", Description: "localisationReady is a required field", Line: 50, Column: 3},
 		},
 
 		// dependsOn
@@ -645,54 +645,54 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "dependsOn.proprietary[0].name", Description: "name is a required field", Line: 55, Column: 7},
 		},
 		"dependsOn_open_name_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "dependsOn.open[0].name", Description: "must be a string", Line: 56, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
+			ValidationError{File: "", Key: "dependsOn.open[0].name", Description: "must be a string", Line: 55, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
 		},
 		"dependsOn_open_versionMin_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "dependsOn.open[0].versionMin", Description: "must be a string", Line: 57, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
+			ValidationError{File: "", Key: "dependsOn.open[0].versionMin", Description: "must be a string", Line: 56, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
 		},
 		"dependsOn_open_versionMax_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "dependsOn.open[0].versionMax", Description: "must be a string", Line: 57, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
+			ValidationError{File: "", Key: "dependsOn.open[0].versionMax", Description: "must be a string", Line: 56, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
 		},
 		"dependsOn_open_version_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "dependsOn.open[0].version", Description: "must be a string", Line: 57, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
+			ValidationError{File: "", Key: "dependsOn.open[0].version", Description: "must be a string", Line: 56, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
 		},
 		"dependsOn_open_optional_wrong_type.yml": ValidationResults{
-			ValidationError{File: "", Key: "dependsOn.open[0].optional", Description: "must be true or false", Line: 57, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 54, Column: 3},
+			ValidationError{File: "", Key: "dependsOn.open[0].optional", Description: "must be true or false", Line: 56, Column: 7},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
 		},
 
 		// it.*
 		"it_countryExtensionVersion_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "IT.countryExtensionVersion", Description: "countryExtensionVersion must be one of the following: \"0.2\" or \"1.0\"", Line: 12, Column: 3},
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 11, Column: 1},
+			ValidationError{File: "", Key: "IT.countryExtensionVersion", Description: "countryExtensionVersion must be one of the following: \"0.2\" or \"1.0\"", Line: 11, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 10, Column: 1},
 		},
 		"it_riuso_codiceIPA_invalid.yml": ValidationResults{
-			ValidationError{File: "", Key: "IT.riuso.codiceIPA", Description: "codiceIPA must be a valid Italian Public Administration Code (iPA) (see https://github.com/publiccodeyml/italian-organizations-ipa-vocabulary)", Line: 55, Column: 5},
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 53, Column: 1},
+			ValidationError{File: "", Key: "IT.riuso.codiceIPA", Description: "codiceIPA must be a valid Italian Public Administration Code (iPA) (see https://github.com/publiccodeyml/italian-organizations-ipa-vocabulary)", Line: 54, Column: 5},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 52, Column: 1},
 		},
 		"it_IT_duplicated.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 19, Column: 1},
-			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 60, Column: 5},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 85, Column: 3},
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 105, Column: 1},
-			ValidationWarning{File: "", Key: "it", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 114, Column: 1},
-			ValidationError{File: "", Key: "it", Description: "'IT' key already present. Remove this key", Line: 114, Column: 1},
+			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 13, Column: 1},
+			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 47, Column: 5},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 72, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 92, Column: 1},
+			ValidationWarning{File: "", Key: "it", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 101, Column: 1},
+			ValidationError{File: "", Key: "it", Description: "'IT' key already present. Remove this key", Line: 101, Column: 1},
 		},
 		"it_wrong_case.yml": ValidationResults{
-			ValidationError{File: "", Key: "It", Description: "unknown field \"It\"", Line: 105, Column: 1},
-			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 19, Column: 1},
-			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 60, Column: 5},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 85, Column: 3},
+			ValidationError{File: "", Key: "It", Description: "unknown field \"It\"", Line: 92, Column: 1},
+			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 13, Column: 1},
+			ValidationWarning{File: "", Key: "description.en.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 47, Column: 5},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 72, Column: 3},
 		},
 		"description_en_gb_invalid_bcp47.yml": ValidationResults{
-			ValidationError{File: "", Key: "description", Description: "description must be a valid BCP 47 language", Line: 18, Column: 1},
+			ValidationError{File: "", Key: "description", Description: "description must be a valid BCP 47 language", Line: 16, Column: 1},
 		},
 		"localisation_availableLanguages_invalid_bcp47.yml": ValidationResults{
-			ValidationError{File: "", Key: "localisation.availableLanguages[0]", Description: "availableLanguages[0] 'hr_HR' must be a valid BCP 47 language tag, use 'hr-HR'", Line: 54, Column: 8},
+			ValidationError{File: "", Key: "localisation.availableLanguages[0]", Description: "availableLanguages[0] 'hr_HR' must be a valid BCP 47 language tag, use 'hr-HR'", Line: 52, Column: 8},
 		},
 
 		// misc
@@ -703,7 +703,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 			ValidationError{File: "", Key: "", Description: "YAML collections nest deeper than 100 levels", Line: 6, Column: 106},
 		},
 		"file_encoding.yml": ValidationResults{ValidationError{File: "", Key: "", Description: "Invalid UTF-8", Line: 0, Column: 0}},
-		"invalid_yaml.yml":  ValidationResults{ValidationError{File: "", Key: "", Description: "value is not allowed in this context. map key-value is pre-defined", Line: 38, Column: 6}},
+		"invalid_yaml.yml":  ValidationResults{ValidationError{File: "", Key: "", Description: "value is not allowed in this context. map key-value is pre-defined", Line: 37, Column: 6}},
 		"mostly_empty.yml": ValidationResults{
 			ValidationError{File: "", Key: "name", Description: "name is a required field", Line: 1, Column: 1},
 			ValidationError{File: "", Key: "url", Description: "url is a required field", Line: 1, Column: 1},
@@ -777,7 +777,7 @@ func TestValidTestcasesV0(t *testing.T) {
 func TestValidWithWarningsTestcasesV0(t *testing.T) {
 	expected := map[string]error{
 		"unicode_grapheme_clusters.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "description.en.genericName", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 23, Column: 5},
+			ValidationWarning{File: "", Key: "description.en.genericName", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 21, Column: 5},
 		},
 		"maintenance_contacts_phone_not_e164.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "maintenance.contacts[0].phone", Description: "Phone numbers SHOULD use the E.164 format, e.g. '+3923113215112'", Line: 46, Column: 7},
@@ -798,20 +798,20 @@ func TestValidWithWarningsTestcasesV0(t *testing.T) {
 			ValidationWarning{File: "", Key: "publiccodeYmlVersion", Description: "v0.7 is not the latest version, use '0'. Parsing this file as v0.8.", Line: 1, Column: 1},
 		},
 		"valid.mime_types.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "inputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 48, Column: 1},
-			ValidationWarning{File: "", Key: "outputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 50, Column: 1},
+			ValidationWarning{File: "", Key: "inputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 47, Column: 1},
+			ValidationWarning{File: "", Key: "outputTypes", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 49, Column: 1},
 		},
 		"valid_with_it_conforme_gdpr.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 101, Column: 1},
-			ValidationWarning{File: "", Key: "IT.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 108, Column: 5},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 80, Column: 1},
+			ValidationWarning{File: "", Key: "IT.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 87, Column: 5},
 		},
 		"valid_with_it_conforme_gdpr_false.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 101, Column: 1},
-			ValidationWarning{File: "", Key: "IT.conforme", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 103, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 80, Column: 1},
+			ValidationWarning{File: "", Key: "IT.conforme", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 82, Column: 3},
 		},
 		"valid_with_it_conforme.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 101, Column: 1},
-			ValidationWarning{File: "", Key: "IT.conforme", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 103, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 80, Column: 1},
+			ValidationWarning{File: "", Key: "IT.conforme", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 82, Column: 3},
 		},
 		"valid_with_country_specific_section_downcase.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "it", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 91, Column: 1},
@@ -838,7 +838,7 @@ func TestValidWithWarningsTestcasesV0(t *testing.T) {
 			ValidationWarning{File: "", Key: "isBasedOn", Description: "The single string form is DEPRECATED and will be removed in the future. Use a one element array instead", Line: 6, Column: 1},
 		},
 		"valid_with_legal_repoOwner.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "legal.repoOwner", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.name' instead", Line: 62, Column: 3},
+			ValidationWarning{File: "", Key: "legal.repoOwner", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.name' instead", Line: 50, Column: 3},
 		},
 		"valid_with_usedBy.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 12, Column: 1},
@@ -850,25 +850,25 @@ func TestValidWithWarningsTestcasesV0(t *testing.T) {
 			ValidationWarning{File: "", Key: "description.en-GB.videos", Description: "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead", Line: 37, Column: 5},
 		},
 		"valid_with_IT_piattaforme.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 215, Column: 1},
-			ValidationWarning{File: "", Key: "IT.piattaforme.spid", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:spid' instead", Line: 217, Column: 5},
-			ValidationWarning{File: "", Key: "IT.piattaforme.pagopa", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:pagopa' instead", Line: 218, Column: 5},
-			ValidationWarning{File: "", Key: "IT.piattaforme.cie", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:cie' instead", Line: 219, Column: 5},
-			ValidationWarning{File: "", Key: "IT.piattaforme.anpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:anpr' instead", Line: 220, Column: 5},
-			ValidationWarning{File: "", Key: "IT.piattaforme.io", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:io' instead", Line: 221, Column: 5},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 189, Column: 1},
+			ValidationWarning{File: "", Key: "IT.piattaforme.spid", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:spid' instead", Line: 191, Column: 5},
+			ValidationWarning{File: "", Key: "IT.piattaforme.pagopa", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:pagopa' instead", Line: 192, Column: 5},
+			ValidationWarning{File: "", Key: "IT.piattaforme.cie", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:cie' instead", Line: 193, Column: 5},
+			ValidationWarning{File: "", Key: "IT.piattaforme.anpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:anpr' instead", Line: 194, Column: 5},
+			ValidationWarning{File: "", Key: "IT.piattaforme.io", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:io' instead", Line: 195, Column: 5},
 		},
 		"valid_with_IT_riuso_codiceIPA.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 101, Column: 1},
 			ValidationWarning{File: "", Key: "IT.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 103, Column: 5},
 		},
 		"valid_with_country_specific_section_uppercase.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 90, Column: 1},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 65, Column: 1},
 		},
 		"countryExtensionVersion_1.0.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 90, Column: 1},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 65, Column: 1},
 		},
 		"valid_no_it_conforme.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 90, Column: 1},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 65, Column: 1},
 		},
 	}
 

@@ -5,9 +5,6 @@ name: Medusa
 # Should NOT validate: url must be a valid URL
 url: "foobar"
 
-softwareVersion: "dev"
-releaseDate: "2017-04-15"
-
 platforms:
   - web
 

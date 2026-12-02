@@ -31,8 +31,9 @@ read their `no-network/` subdirectories.
 ## File contents and expected results
 
 Start from [`v0/valid/valid.minimal.yml`](v0/valid/valid.minimal.yml) and
-edit it to contain the subject of your test. Keep `publiccodeYmlVersion`
-consistent with the version you want to test.
+edit it to contain the subject of your test. Add only the optional keys
+the test is about, so a failure points at the key under test. Keep
+`publiccodeYmlVersion` consistent with the version you want to test.
 
 For every new file in `v0/invalid/` or `v0/valid_with_warnings/`, add an
 entry keyed by its filename to the `expected` map in the corresponding

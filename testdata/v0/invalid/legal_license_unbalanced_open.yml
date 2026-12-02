@@ -2,8 +2,6 @@ publiccodeYmlVersion: "0"
 
 name: Medusa
 url: "https://github.com/publiccodeyml/publiccode.yml.git"
-softwareVersion: "dev"
-releaseDate: "2017-04-15"
 
 platforms:
   - web

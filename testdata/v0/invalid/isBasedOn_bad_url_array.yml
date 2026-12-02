@@ -2,8 +2,6 @@ publiccodeYmlVersion: "0"
 
 name: Medusa
 url: "https://github.com/italia/developers.italia.it.git"
-softwareVersion: "dev"
-releaseDate: "2017-04-15"
 
 isBasedOn:
   - https://github.com/italia/developers.git

@@ -1,9 +1,7 @@
 publiccodeYmlVersion: "0"
 
 name: Medusa
-applicationSuite: MegaProductivitySuite
 url: "https://github.com/italia/developers.italia.it.git" # URL of this repository
-landingURL: "https://developers.italia.it"
 
 isBasedOn: ["https://github.com/italia/developers.italia.it.git"] # The original repository, "Otello"
 softwareVersion: "1.0" # Last stable version
@@ -17,16 +15,9 @@ platforms: # or Windows, Mac, Linux, etc.
 categories:
   - cloud-management
 
-roadmap: "https://designers.italia.it/roadmap/"
-
 developmentStatus: development
 
 softwareType: "standalone/other"
-
-intendedAudience:
-  countries:
-    - IT
-    - DE
 
 description:
   en:

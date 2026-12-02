@@ -2,7 +2,6 @@ publiccodeYmlVersion: "0"
 
 name: Medusa
 url: "https://github.com/italia/developers.italia.it.git"
-releaseDate: "2017-04-15"
 
 # Should NOT validate: softwareVersion must be a string
 softwareVersion: []

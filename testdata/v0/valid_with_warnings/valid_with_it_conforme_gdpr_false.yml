@@ -1,12 +1,7 @@
 publiccodeYmlVersion: "0"
 
 name: Medusa
-applicationSuite: MegaProductivitySuite
 url: "https://github.com/publiccodeyml/publiccode.yml.git"
-
-isBasedOn: ["https://github.com/publiccodeyml/publiccode.yml.git"]
-softwareVersion: "1.0"
-releaseDate: 2017-04-15
 
 platforms:
   - android
@@ -15,16 +10,9 @@ platforms:
 categories:
   - cloud-management
 
-roadmap: "https://github.com/publiccodeyml/publiccode.yml/milestones"
-
 developmentStatus: development
 
 softwareType: "standalone/other"
-
-intendedAudience:
-  countries:
-    - IT
-    - DE
 
 description:
   en:
@@ -88,15 +76,6 @@ localisation:
     - it
     - fr
     - de
-
-dependsOn:
-  proprietary:
-    - name: Oracle
-      versionMin: "11.4"
-    - name: IBM SoftLayer
-  hardware:
-    - name: NFC Reader
-      optional: true
 
 IT:
   # Should warn on IT.conforme only: gdpr: false is safe to drop

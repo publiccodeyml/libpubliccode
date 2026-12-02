@@ -53,8 +53,8 @@ Example:
 ```shell
 $ publiccode-parser mypubliccode.yml
 mypubliccode.yml:36:1: error: developmentStatus: developmentStatus must be one of the following: "concept", "development", "beta", "stable" or "obsolete"
-mypubliccode.yml:12:5: warning: description.en.genericName: This key is DEPRECATED and will be removed in the future. It's safe to drop it
-mypubliccode.yml:48:3: warning: legal.authorsFile: This key is DEPRECATED and will be removed in the future. It's safe to drop it
+mypubliccode.yml:12:5: warning: description.en.genericName: This key is DEPRECATED and will be removed in v1. It's safe to drop it
+mypubliccode.yml:48:3: warning: legal.authorsFile: This key is DEPRECATED and will be removed in v1. It's safe to drop it
 ```
 
 The argument can also be the URL of a remote `publiccode.yml`, so you can

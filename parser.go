@@ -509,7 +509,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 
 			ve = append(ve, ValidationWarning{
 				Key: "isBasedOn",
-				Description: "The single string form is DEPRECATED and will be removed in the future. " +
+				Description: "The single string form is DEPRECATED and will be removed in v1. " +
 					"Use a one element array instead",
 				Line:   line,
 				Column: column,

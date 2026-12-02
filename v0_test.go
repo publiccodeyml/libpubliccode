@@ -27,21 +27,21 @@ func TestValidWithWarningTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationWarning{Key: "legal.license", Description: "'eCos-2.0' is a DEPRECATED SPDX license identifier. Use its replacement from https://spdx.org/licenses instead", Line: 39, Column: 3},
 		},
 		"it_conforme_without_optional_fields.yml": ValidationResults{
-			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 52, Column: 1},
-			ValidationWarning{Key: "IT.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 54, Column: 5},
+			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in v1. Migrate its keys as their warnings say, then drop it", Line: 52, Column: 1},
+			ValidationWarning{Key: "IT.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in v1. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 54, Column: 5},
 		},
 		"isBasedOn_tagged_string.yml": ValidationResults{
-			ValidationWarning{Key: "isBasedOn", Description: "The single string form is DEPRECATED and will be removed in the future. Use a one element array instead", Line: 7, Column: 1},
+			ValidationWarning{Key: "isBasedOn", Description: "The single string form is DEPRECATED and will be removed in v1. Use a one element array instead", Line: 7, Column: 1},
 		},
 		"IT_riuso_codiceIPA_with_legal_repoOwner.yml": ValidationResults{
-			ValidationWarning{Key: "legal.repoOwner", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.name' instead", Line: 40, Column: 3},
-			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 53, Column: 1},
-			ValidationWarning{Key: "IT.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 55, Column: 5},
+			ValidationWarning{Key: "legal.repoOwner", Description: "This key is DEPRECATED and will be removed in v1. Use 'organisation.name' instead", Line: 40, Column: 3},
+			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in v1. Migrate its keys as their warnings say, then drop it", Line: 53, Column: 1},
+			ValidationWarning{Key: "IT.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in v1. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 55, Column: 5},
 		},
 		"IT_riuso_codiceIPA_with_organisation.yml": ValidationResults{
-			ValidationWarning{Key: "legal.repoOwner", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.name' instead", Line: 44, Column: 3},
-			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 57, Column: 1},
-			ValidationWarning{Key: "IT.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 59, Column: 5},
+			ValidationWarning{Key: "legal.repoOwner", Description: "This key is DEPRECATED and will be removed in v1. Use 'organisation.name' instead", Line: 44, Column: 3},
+			ValidationWarning{Key: "IT", Description: "This key is DEPRECATED and will be removed in v1. Migrate its keys as their warnings say, then drop it", Line: 57, Column: 1},
+			ValidationWarning{Key: "IT.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in v1. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 59, Column: 5},
 		},
 	}
 
@@ -651,23 +651,23 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"dependsOn_open_name_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].name", Description: "must be a string", Line: 55, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in v1. It's safe to drop it", Line: 53, Column: 3},
 		},
 		"dependsOn_open_versionMin_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].versionMin", Description: "must be a string", Line: 56, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in v1. It's safe to drop it", Line: 53, Column: 3},
 		},
 		"dependsOn_open_versionMax_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].versionMax", Description: "must be a string", Line: 56, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in v1. It's safe to drop it", Line: 53, Column: 3},
 		},
 		"dependsOn_open_version_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].version", Description: "must be a string", Line: 56, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in v1. It's safe to drop it", Line: 53, Column: 3},
 		},
 		"dependsOn_open_optional_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "dependsOn.open[0].optional", Description: "must be true or false", Line: 56, Column: 7},
-			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 53, Column: 3},
+			ValidationWarning{File: "", Key: "dependsOn.open", Description: "This key is DEPRECATED and will be removed in v1. It's safe to drop it", Line: 53, Column: 3},
 		},
 
 		// it.*
@@ -750,7 +750,7 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		},
 		"wrong_type_anchor.yml": ValidationResults{
 			ValidationError{File: "", Key: "localisation", Description: "must be a mapping", Line: 47, Column: 1},
-			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 52, Column: 1},
+			ValidationWarning{File: "", Key: "usedBy", Description: "This key is DEPRECATED and will be removed in v1. It's safe to drop it", Line: 52, Column: 1},
 		},
 		"wrong_type_two_values.yml": ValidationResults{
 			ValidationError{File: "", Key: "name", Description: "must be a string", Line: 4, Column: 1},
@@ -815,8 +815,8 @@ func TestValidWithWarningsTestcasesV0(t *testing.T) {
 			ValidationWarning{File: "", Key: "IT.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in v1. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 87, Column: 5},
 		},
 		"valid_with_it_conforme_gdpr_false.yml": ValidationResults{
-			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 80, Column: 1},
-			ValidationWarning{File: "", Key: "IT.conforme", Description: "This key is DEPRECATED and will be removed in the future. It's safe to drop it", Line: 82, Column: 3},
+			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in v1. Migrate its keys as their warnings say, then drop it", Line: 80, Column: 1},
+			ValidationWarning{File: "", Key: "IT.conforme", Description: "This key is DEPRECATED and will be removed in v1. It's safe to drop it", Line: 82, Column: 3},
 		},
 		"valid_with_it_conforme.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "IT", Description: "This key is DEPRECATED and will be removed in v1. Migrate its keys as their warnings say, then drop it", Line: 80, Column: 1},
@@ -826,10 +826,10 @@ func TestValidWithWarningsTestcasesV0(t *testing.T) {
 			ValidationWarning{File: "", Key: "it", Description: "This key is DEPRECATED and will be removed in v1. Migrate its keys as their warnings say, then drop it", Line: 91, Column: 1},
 		},
 		"valid_with_it_downcase_deprecated_keys.yml": ValidationResults{
-			ValidationWarning{Key: "it", Description: "This key is DEPRECATED and will be removed in the future. Migrate its keys as their warnings say, then drop it", Line: 91, Column: 1},
-			ValidationWarning{Key: "it.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 93, Column: 5},
-			ValidationWarning{Key: "it.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in the future. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 96, Column: 5},
-			ValidationWarning{Key: "it.piattaforme.spid", Description: "This key is DEPRECATED and will be removed in the future. Add a 'supports' entry with id 'alias:spid' instead", Line: 99, Column: 5},
+			ValidationWarning{Key: "it", Description: "This key is DEPRECATED and will be removed in v1. Migrate its keys as their warnings say, then drop it", Line: 91, Column: 1},
+			ValidationWarning{Key: "it.conforme.gdpr", Description: "This key is DEPRECATED and will be removed in v1. Add a 'supports' entry with id 'alias:gdpr' instead", Line: 93, Column: 5},
+			ValidationWarning{Key: "it.riuso.codiceIPA", Description: "This key is DEPRECATED and will be removed in v1. Use 'organisation.uri' and set it to 'urn:x-italian-pa:pcm' instead", Line: 96, Column: 5},
+			ValidationWarning{Key: "it.piattaforme.spid", Description: "This key is DEPRECATED and will be removed in v1. Add a 'supports' entry with id 'alias:spid' instead", Line: 99, Column: 5},
 		},
 		"valid_with_lowercase_countries.yml": ValidationResults{
 			ValidationWarning{File: "", Key: "intendedAudience.countries[0]", Description: "Lowercase country codes are DEPRECATED. Use uppercase instead ('IT')", Line: 27, Column: 7},

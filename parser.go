@@ -390,9 +390,14 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 				line, column = tok.Position.Line, tok.Position.Column
 			}
 
+			description := se.GetMessage()
+			if d := overIndentedDescription(description, se.GetToken()); d != "" {
+				description = d
+			}
+
 			return nil, ValidationResults{ValidationError{
 				Key:         "",
-				Description: se.GetMessage(),
+				Description: description,
 				Line:        line,
 				Column:      column,
 			}}

@@ -702,8 +702,12 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"nesting_too_deep.yml": ValidationResults{
 			ValidationError{File: "", Key: "", Description: "YAML collections nest deeper than 100 levels", Line: 6, Column: 106},
 		},
-		"file_encoding.yml": ValidationResults{ValidationError{File: "", Key: "", Description: "Invalid UTF-8", Line: 0, Column: 0}},
-		"invalid_yaml.yml":  ValidationResults{ValidationError{File: "", Key: "", Description: "value is not allowed in this context. map key-value is pre-defined", Line: 37, Column: 6}},
+		"file_encoding.yml":                      ValidationResults{ValidationError{File: "", Key: "", Description: "Invalid UTF-8", Line: 0, Column: 0}},
+		"invalid_yaml.yml":                       ValidationResults{ValidationError{File: "", Key: "", Description: "line is indented deeper than key \"longDescription\" on line 22, which already has a value: align it with the key it belongs to", Line: 37, Column: 6}},
+		"invalid_yaml_between_levels.yml":        ValidationResults{ValidationError{File: "", Key: "", Description: "line is indented less than key \"license\" on line 4 and deeper than key \"legal\" on line 3: align it with one of them", Line: 6, Column: 2}},
+		"invalid_yaml_flow_mapping.yml":          ValidationResults{ValidationError{File: "", Key: "", Description: "line is indented deeper than key \"legal\" on line 3, which already has a value: align it with the key it belongs to", Line: 5, Column: 3}},
+		"invalid_yaml_unclosed_flow_mapping.yml": ValidationResults{ValidationError{File: "", Key: "", Description: "',' or '}' must be specified", Line: 5, Column: 3}},
+		"invalid_yaml_unclosed_sequence.yml":     ValidationResults{ValidationError{File: "", Key: "", Description: "sequence end token ']' not found", Line: 4, Column: 12}},
 		"mostly_empty.yml": ValidationResults{
 			ValidationError{File: "", Key: "name", Description: "name is a required field", Line: 1, Column: 1},
 			ValidationError{File: "", Key: "url", Description: "url is a required field", Line: 1, Column: 1},

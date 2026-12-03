@@ -1,0 +1,6 @@
+publiccodeYmlVersion: "0"
+
+legal:
+  license: AGPL-3.0-or-later
+ # Indented between legal and license: this YAML file is invalid
+ repoOwner: City of Roma

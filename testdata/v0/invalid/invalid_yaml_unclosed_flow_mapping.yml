@@ -1,0 +1,5 @@
+publiccodeYmlVersion: "0"
+
+legal: {license: AGPL-3.0-or-later
+  # The flow mapping is never closed: this YAML file is invalid
+  repoOwner: City of Roma

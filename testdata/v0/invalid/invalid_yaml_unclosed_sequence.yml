@@ -1,0 +1,4 @@
+publiccodeYmlVersion: "0"
+
+# The flow sequence is never closed: this YAML file is invalid
+platforms: [web

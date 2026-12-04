@@ -10,6 +10,53 @@ import (
 	"testing"
 )
 
+func TestIsRepoRecognizesMercurialOverHTTP(t *testing.T) {
+	tests := []struct {
+		name        string
+		contentType string
+		status      int
+		want        bool
+	}{
+		{"Mercurial", "application/mercurial-0.1", http.StatusOK, true},
+		{"Mercurial with a media type parameter", "application/mercurial-0.1; charset=utf-8", http.StatusOK, true},
+		{"ordinary web page", "text/html", http.StatusOK, false},
+		{"failed Mercurial request", "application/mercurial-0.1", http.StatusNotFound, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/hg/project/" || r.URL.Query().Get("cmd") != "capabilities" {
+					http.NotFound(w, r)
+
+					return
+				}
+				if r.Method != http.MethodGet || r.URL.Query().Get("tenant") != "example" {
+					t.Errorf("unexpected capabilities request: %s %s", r.Method, r.URL)
+				}
+				w.Header().Set("Content-Type", tt.contentType)
+				w.WriteHeader(tt.status)
+			}))
+			defer server.Close()
+
+			p, err := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			u, err := url.Parse(server.URL + "/hg/project/?tenant=example")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := p.isRepo(t.Context(), u); got != tt.want {
+				t.Errorf("isRepo = %t, want %t", got, tt.want)
+			}
+			if got := u.RawQuery; got != "tenant=example" {
+				t.Errorf("isRepo changed the repository URL query to %q", got)
+			}
+		})
+	}
+}
+
 func TestParserNetworkPolicyIsolation(t *testing.T) {
 	var requests atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

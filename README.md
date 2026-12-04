@@ -19,7 +19,7 @@ This parser performs syntactic and semantic validation according to the
   [errorformat](https://vim-jp.org/vimdoc-en/quickfix.html#error-file-format)
   friendly way
 - Verifies the existence of URLs by checking the response for URL fields
-  (can be disabled)
+  (can be disabled), including Mercurial repositories served over HTTP(S)
 
 ## As a library
 

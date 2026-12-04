@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"strings"
@@ -73,8 +74,33 @@ func (p *Parser) isRepo(ctx context.Context, u *url.URL) bool {
 	var ok bool
 
 	err := p.callVCS(ctx, func() { ok = vcsurl.IsRepo(u) })
+	if err != nil {
+		return false
+	}
 
-	return err == nil && ok
+	return ok || p.isMercurialRepo(ctx, *u)
+}
+
+// Mercurial servers advertise the wire protocol on the same URL as the repository.
+func (p *Parser) isMercurialRepo(ctx context.Context, u url.URL) bool {
+	query := u.Query()
+	query.Set("cmd", "capabilities")
+	u.RawQuery = query.Encode()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return false
+	}
+
+	resp, err := p.client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	mediaType, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+
+	return err == nil && resp.StatusCode == http.StatusOK && mediaType == "application/mercurial-0.1"
 }
 
 // repositoryURL drops a trailing slash and a ".git" suffix from a repository

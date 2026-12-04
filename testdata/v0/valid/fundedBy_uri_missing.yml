@@ -14,7 +14,7 @@ developmentStatus: development
 softwareType: "standalone/other"
 
 fundedBy:
-  # Should NOT validate: uri is missing
+  # Should validate: uri is optional
   - name: foobar
     # uri:
 

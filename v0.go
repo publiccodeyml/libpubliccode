@@ -32,7 +32,7 @@ type PublicCodeV0 struct {
 
 	UsedBy *[]string `json:"usedBy,omitempty" yaml:"usedBy,omitempty"`
 
-	FundedBy *[]OrganisationV0 `json:"fundedBy,omitempty" validate:"omitempty,dive" yaml:"fundedBy,omitempty"`
+	FundedBy *[]FunderV0 `json:"fundedBy,omitempty" validate:"omitempty,dive" yaml:"fundedBy,omitempty"`
 
 	Roadmap *URL `json:"roadmap,omitempty" validate:"omitnil,url_http_url" yaml:"roadmap,omitempty"`
 
@@ -124,6 +124,13 @@ type DependencyV0 struct {
 type OrganisationV0 struct {
 	Name *string `json:"name,omitempty" yaml:"name,omitempty"`
 	URI  string  `json:"uri"            validate:"required,organisation_uri" yaml:"uri"`
+}
+
+// FunderV0 is an organisation or person funding the development of the
+// software.
+type FunderV0 struct {
+	Name string  `json:"name"          validate:"required"                 yaml:"name"`
+	URI  *string `json:"uri,omitempty" validate:"omitnil,organisation_uri" yaml:"uri,omitempty"`
 }
 
 // SupportV0 declares a standard, regulation, framework or system the

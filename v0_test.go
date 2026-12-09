@@ -79,7 +79,10 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationError{Key: "name", Description: "must be a string", Line: 5, Column: 1},
 		},
 		"platforms_alias_wrong_type.yml": ValidationResults{
-			ValidationError{Key: "platforms", Description: "wrong type for this field", Line: 6, Column: 1},
+			ValidationError{Key: "platforms", Description: "must be a list", Line: 6, Column: 1},
+		},
+		"localisation_localisationReady_alias_wrong_type.yml": ValidationResults{
+			ValidationError{Key: "localisation.localisationReady", Description: "must be true or false", Line: 46, Column: 3},
 		},
 		"description_en_screenshots_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en-GB.screenshots[0]", Description: "must be a string", Line: 38, Column: 9},

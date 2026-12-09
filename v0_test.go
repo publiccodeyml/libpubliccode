@@ -66,6 +66,12 @@ func TestValidWithWarningTestcasesV0_NoNetwork(t *testing.T) {
 
 func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 	expected := map[string]error{
+		"yaml_version_directive_multiple_documents.yml": ValidationResults{
+			ValidationError{Key: "", Description: "multiple YAML documents in one file are not supported", Line: 0, Column: 0},
+		},
+		"yaml_version_directive_wrong_type.yml": ValidationResults{
+			ValidationError{Key: "name", Description: "must be a string", Line: 5, Column: 1},
+		},
 		"platforms_alias_wrong_type.yml": ValidationResults{
 			ValidationError{Key: "platforms", Description: "wrong type for this field", Line: 6, Column: 1},
 		},

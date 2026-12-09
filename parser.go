@@ -406,6 +406,8 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 		return nil, ValidationResults{newValidationError("", err.Error())}
 	}
 
+	dropLeadingDirectives(file)
+
 	if len(file.Docs) == 0 || file.Docs[0].Body == nil {
 		return nil, ValidationResults{newValidationError("publiccodeYmlVersion", "publiccodeYmlVersion is a required field")}
 	}
@@ -672,6 +674,19 @@ func asPublicCode(pc PublicCode) PublicCode {
 	}
 }
 
+// go-yaml represents directives before the document start as separate documents.
+// Keep empty documents and any document with explicit boundaries in the count.
+func dropLeadingDirectives(file *ast.File) {
+	for len(file.Docs) > 0 {
+		doc := file.Docs[0]
+		if _, ok := doc.Body.(*ast.DirectiveNode); !ok || doc.Start != nil || doc.End != nil {
+			return
+		}
+
+		file.Docs = file.Docs[1:]
+	}
+}
+
 // getPositionInFile returns the line and column of the key in the YAML AST.
 // Uses dot notation (e.g. "organisation.name") with optional array
 // indices (e.g. "localisation.availableLanguages[0]").
@@ -935,6 +950,8 @@ func decode[T any](data []byte, publiccode *T, file *ast.File) (ValidationResult
 	if err != nil || len(work.Docs) == 0 {
 		return ValidationResults{newValidationError("", "YAML decoding failed")}, nil
 	}
+
+	dropLeadingDirectives(work)
 
 	unknownKeys := findUnknownKeys(work.Docs[0].Body, reflect.TypeFor[T]())
 	for _, key := range unknownKeys {

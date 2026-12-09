@@ -713,6 +713,13 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"nesting_too_deep.yml": ValidationResults{
 			ValidationError{File: "", Key: "", Description: "YAML collections nest deeper than 100 levels", Line: 6, Column: 106},
 		},
+		"longDescription_unindented_folded.yml":             ValidationResults{ValidationError{Key: "", Description: "multiline text must be indented deeper than key \"longDescription\" on line 4", Line: 5, Column: 1}},
+		"longDescription_unindented_literal.yml":            ValidationResults{ValidationError{Key: "", Description: "multiline text must be indented deeper than key \"longDescription\" on line 4", Line: 5, Column: 3}},
+		"longDescription_same_indent_folded.yml":            ValidationResults{ValidationError{Key: "", Description: "multiline text must be indented deeper than key \"longDescription\" on line 4", Line: 5, Column: 5}},
+		"longDescription_unindented_comments.yml":           ValidationResults{ValidationError{Key: "", Description: "multiline text must be indented deeper than key \"longDescription\" on line 4", Line: 7, Column: 3}},
+		"longDescription_empty_before_invalid_sequence.yml": ValidationResults{ValidationError{Key: "", Description: "sequence end token ']' not found", Line: 5, Column: 8}},
+		"name_duplicate_after_empty_folded.yml":             ValidationResults{ValidationError{Key: "", Description: "mapping key \"name\" already defined at [2:1]", Line: 3, Column: 1}},
+
 		"file_encoding.yml":                           ValidationResults{ValidationError{File: "", Key: "", Description: "Invalid UTF-8", Line: 0, Column: 0}},
 		"invalid_yaml.yml":                            ValidationResults{ValidationError{File: "", Key: "", Description: "line is indented deeper than key \"longDescription\" on line 22, which already has a value: align it with the key it belongs to", Line: 37, Column: 6}},
 		"invalid_yaml_between_levels.yml":             ValidationResults{ValidationError{File: "", Key: "", Description: "line is indented less than key \"license\" on line 4 and deeper than key \"legal\" on line 3: align it with one of them", Line: 6, Column: 2}},

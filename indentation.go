@@ -157,6 +157,66 @@ func overIndentedLineDescription(line, column int, prev *token.Token) string {
 	return ""
 }
 
+// unindentedBlockDescription recognizes text following an empty block
+// scalar whose indentation does not put it under the mapping key, and
+// returns the position of that text.
+func unindentedBlockDescription(tk *token.Token) (string, int, int) {
+	if tk == nil || tk.Position == nil {
+		return "", 0, 0
+	}
+
+	// A key on its own line after the header is a new mapping entry.
+	if next := nextSignificant(tk); next != nil && next.Type == token.MappingValueType {
+		return "", 0, 0
+	}
+
+	text := tk
+	for text != nil && text.Position != nil && (text.Type == token.CommentType || text.Value == "") {
+		text = text.Next
+	}
+
+	if text == nil || text.Position == nil {
+		return "", 0, 0
+	}
+
+	header := previousSignificant(tk)
+	// The lexer inserts a scalar for the empty block before the text.
+	if header != nil && header.Type == token.StringType && strings.TrimSpace(header.Value) == "" {
+		header = previousSignificant(header)
+	}
+
+	if header == nil || (header.Type != token.FoldedType && header.Type != token.LiteralType) ||
+		header.Position == nil || header.Position.Line >= tk.Position.Line {
+		return "", 0, 0
+	}
+
+	colon := previousSignificant(header)
+	if colon == nil || colon.Type != token.MappingValueType {
+		return "", 0, 0
+	}
+
+	key := previousSignificant(colon)
+	if key == nil || key.Position == nil || text.Position.Column > key.Position.Column {
+		return "", 0, 0
+	}
+
+	return fmt.Sprintf(
+		"multiline text must be indented deeper than key %q on line %d",
+		key.Value, key.Position.Line,
+	), text.Position.Line, text.Position.Column
+}
+
+// nextSignificant returns the token after tk, skipping comments.
+func nextSignificant(tk *token.Token) *token.Token {
+	for t := tk.Next; t != nil; t = t.Next {
+		if t.Type != token.CommentType {
+			return t
+		}
+	}
+
+	return nil
+}
+
 // previousSignificant returns the token before tk, skipping comments.
 func previousSignificant(tk *token.Token) *token.Token {
 	for t := tk.Prev; t != nil; t = t.Prev {

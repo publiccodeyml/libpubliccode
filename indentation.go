@@ -227,3 +227,31 @@ func previousSignificant(tk *token.Token) *token.Token {
 
 	return nil
 }
+
+// tabIndentedDescription recognizes an invalid token on a line whose
+// indentation contains a tab, which YAML does not allow, and returns
+// the line and column of that tab.
+func tabIndentedDescription(source []byte, tk *token.Token) (string, int, int) {
+	if tk == nil || tk.Type != token.InvalidType || tk.Position == nil || tk.Position.Line < 1 {
+		return "", 0, 0
+	}
+
+	text := strings.ReplaceAll(string(source), "\r\n", "\n")
+	text = strings.ReplaceAll(text, "\r", "\n")
+
+	lines := strings.SplitN(text, "\n", tk.Position.Line+1)
+	if len(lines) < tk.Position.Line {
+		return "", 0, 0
+	}
+
+	line := lines[tk.Position.Line-1]
+	indentation := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+
+	tab := strings.IndexByte(indentation, '\t')
+	if tab < 0 {
+		return "", 0, 0
+	}
+
+	return "line is indented with a tab, but YAML indentation allows only spaces: replace the tab with spaces",
+		tk.Position.Line, tab + 1
+}

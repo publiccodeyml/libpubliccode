@@ -391,7 +391,9 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 			}
 
 			description := se.GetMessage()
-			if d, l, c := unindentedBlockDescription(se.GetToken()); d != "" {
+			if d, l, c := tabIndentedDescription(b, se.GetToken()); d != "" {
+				description, line, column = d, l, c
+			} else if d, l, c := unindentedBlockDescription(se.GetToken()); d != "" {
 				description, line, column = d, l, c
 			} else if d, l, c := overIndentedDescription(description, se.GetToken()); d != "" {
 				description, line, column = d, l, c

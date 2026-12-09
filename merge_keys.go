@@ -99,7 +99,7 @@ func keysBeforeMergeErrors(node ast.Node) ValidationResults {
 			Key:         key.path,
 			Description: `set before a "<<" merge key that sets it too, write "<<" first`,
 			Line:        key.token.Position.Line,
-			Column:      1,
+			Column:      key.token.Position.Column,
 		})
 	}
 

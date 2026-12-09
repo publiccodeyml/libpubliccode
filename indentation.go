@@ -2,6 +2,7 @@ package publiccode
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/goccy/go-yaml/token"
 )
@@ -18,21 +19,65 @@ var indentationMessages = map[string]bool{
 	"value is not allowed in this context":                               true,
 }
 
-// overIndentedDescription describes the syntax error at tk when tk
-// starts a line indented deeper than the key above it whose value is
-// already complete, or returns "" for any other syntax error. When tk
-// also sits left of a key nested in that value, the line falls between
-// two levels and the message names both keys.
+// continuedScalarMessage is the go-yaml message for a key indented
+// deeper than a key with an unquoted value. go-yaml reads the value and
+// the deeper line as one plain scalar spanning both lines, then fails on
+// the colon after it, and reports the error at the start of the value.
+const continuedScalarMessage = "mapping value is not allowed in this context"
+
+// overIndentedDescription describes the syntax error at tk when the
+// error comes from a line indented deeper than the key above it whose
+// value is already complete, and returns the line and column where that
+// line starts. It returns "" for any other syntax error. When the line
+// also sits left of a key nested in that value, it falls between two
+// levels and the message names both keys.
 //
 // go-yaml reports this case with no distinct error type, so it is
 // recognized from its message and the keys are found from the tokens.
-func overIndentedDescription(message string, tk *token.Token) string {
-	if !indentationMessages[message] || tk == nil || tk.Position == nil {
-		return ""
+func overIndentedDescription(message string, tk *token.Token) (string, int, int) {
+	if tk == nil || tk.Position == nil {
+		return "", 0, 0
 	}
 
-	prev := previousSignificant(tk)
-	if prev == nil || prev.Position.Line >= tk.Position.Line {
+	if message == continuedScalarMessage {
+		return continuedScalarDescription(tk)
+	}
+
+	if !indentationMessages[message] {
+		return "", 0, 0
+	}
+
+	return overIndentedLineDescription(tk.Position.Line, tk.Position.Column, previousSignificant(tk)),
+		tk.Position.Line, tk.Position.Column
+}
+
+// continuedScalarDescription handles an unquoted value tk that go-yaml
+// continued onto the next lines up to a colon: the last of those lines
+// is the over-indented key.
+func continuedScalarDescription(tk *token.Token) (string, int, int) {
+	next := tk.Next
+	if tk.Type != token.StringType || next == nil || next.Type != token.MappingValueType ||
+		next.Position == nil || next.Position.Line <= tk.Position.Line {
+		return "", 0, 0
+	}
+
+	lastLine := tk.Origin[strings.LastIndexByte(tk.Origin, '\n')+1:]
+	line := next.Position.Line
+	column := len(lastLine) - len(strings.TrimLeft(lastLine, " \t")) + 1
+
+	description := overIndentedLineDescription(line, column, tk)
+	if description == "" {
+		return "", 0, 0
+	}
+
+	return description, line, column
+}
+
+// overIndentedLineDescription describes the line starting at line and
+// column, after the token prev, when it is indented deeper than the key
+// above it whose value is already complete, or returns "".
+func overIndentedLineDescription(line, column int, prev *token.Token) string {
+	if prev == nil || prev.Position.Line >= line {
 		return ""
 	}
 
@@ -81,8 +126,8 @@ func overIndentedDescription(message string, tk *token.Token) string {
 			continue
 		}
 
-		if key.Position.Column >= tk.Position.Column {
-			if key.Position.Column > tk.Position.Column &&
+		if key.Position.Column >= column {
+			if key.Position.Column > column &&
 				(child == nil || key.Position.Column < child.Position.Column) {
 				child = key
 			}
@@ -90,7 +135,7 @@ func overIndentedDescription(message string, tk *token.Token) string {
 			continue
 		}
 
-		if !hasValue || key.Position.Line >= tk.Position.Line {
+		if !hasValue || key.Position.Line >= line {
 			return ""
 		}
 

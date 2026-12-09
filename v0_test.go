@@ -719,6 +719,10 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"longDescription_unindented_comments.yml":           ValidationResults{ValidationError{Key: "", Description: "multiline text must be indented deeper than key \"longDescription\" on line 4", Line: 7, Column: 3}},
 		"longDescription_empty_before_invalid_sequence.yml": ValidationResults{ValidationError{Key: "", Description: "sequence end token ']' not found", Line: 5, Column: 8}},
 		"name_duplicate_after_empty_folded.yml":             ValidationResults{ValidationError{Key: "", Description: "mapping key \"name\" already defined at [2:1]", Line: 3, Column: 1}},
+		"legal_license_tab_indented.yml":                    ValidationResults{ValidationError{Key: "", Description: "line is indented with a tab, but YAML indentation allows only spaces: replace the tab with spaces", Line: 4, Column: 1}},
+		"legal_license_tab_indented_cr.yml":                 ValidationResults{ValidationError{Key: "", Description: "line is indented with a tab, but YAML indentation allows only spaces: replace the tab with spaces", Line: 4, Column: 1}},
+		"legal_license_tab_indented_crlf.yml":               ValidationResults{ValidationError{Key: "", Description: "line is indented with a tab, but YAML indentation allows only spaces: replace the tab with spaces", Line: 4, Column: 1}},
+		"name_tab_indented.yml":                             ValidationResults{ValidationError{Key: "", Description: "line is indented with a tab, but YAML indentation allows only spaces: replace the tab with spaces", Line: 2, Column: 1}},
 
 		"file_encoding.yml":                           ValidationResults{ValidationError{File: "", Key: "", Description: "Invalid UTF-8", Line: 0, Column: 0}},
 		"invalid_yaml.yml":                            ValidationResults{ValidationError{File: "", Key: "", Description: "line is indented deeper than key \"longDescription\" on line 22, which already has a value: align it with the key it belongs to", Line: 37, Column: 6}},

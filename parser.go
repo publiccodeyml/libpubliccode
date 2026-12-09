@@ -391,8 +391,8 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 			}
 
 			description := se.GetMessage()
-			if d := overIndentedDescription(description, se.GetToken()); d != "" {
-				description = d
+			if d, l, c := overIndentedDescription(description, se.GetToken()); d != "" {
+				description, line, column = d, l, c
 			}
 
 			return nil, ValidationResults{ValidationError{

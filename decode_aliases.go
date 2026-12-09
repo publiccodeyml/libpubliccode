@@ -53,7 +53,7 @@ func dropWrongTypeAliases(root ast.Node, typ reflect.Type, file *ast.File, budge
 			)
 			if (errors.As(err, &typeErr) || errors.As(err, &nodeErr) || errors.As(err, &overflowErr)) &&
 				errors.As(err, &yamlErr) && yamlErr.GetToken() == anchor.Value.GetToken() {
-				results = append(results, decodeError(file, path, alias.GetToken(), "wrong type for this field"))
+				results = append(results, decodeError(file, path, alias.GetToken(), wrongTypeDescription(yamlErr)))
 				wrongTypes = append(wrongTypes, path)
 
 				nullify(root, slot)

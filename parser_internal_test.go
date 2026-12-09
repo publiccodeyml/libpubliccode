@@ -254,7 +254,7 @@ description:
 `,
 			name: "GB",
 			want: ValidationResults{
-				ValidationError{File: "", Key: "description.en-US.localisedName", Description: `set before a "<<" merge key that sets it too, write "<<" first`, Line: 5, Column: 1},
+				ValidationError{File: "", Key: "description.en-US.localisedName", Description: `set before a "<<" merge key that sets it too, write "<<" first`, Line: 5, Column: 5},
 			},
 		},
 		"key before a merged list": {
@@ -265,7 +265,7 @@ description:
 `,
 			want: ValidationResults{
 				ValidationError{File: "", Key: "description.en-US", Description: "wrong type for this field", Line: 4, Column: 3},
-				ValidationError{File: "", Key: "description.en-US.localisedName", Description: `set before a "<<" merge key that sets it too, write "<<" first`, Line: 4, Column: 1},
+				ValidationError{File: "", Key: "description.en-US.localisedName", Description: `set before a "<<" merge key that sets it too, write "<<" first`, Line: 4, Column: 11},
 			},
 		},
 	}

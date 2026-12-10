@@ -1,7 +1,9 @@
 package publiccode
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -49,7 +51,7 @@ unknownField: value
 	}
 
 	v0 := &PublicCodeV0{}
-	results, _ := decode([]byte(yaml), v0, file)
+	results, _ := decode(t.Context(), []byte(yaml), v0, file)
 	if results == nil {
 		t.Error("expected error for unknown field")
 	}
@@ -68,7 +70,7 @@ name:
 	}
 
 	v0 := &PublicCodeV0{}
-	results, _ := decode([]byte(yaml), v0, file)
+	results, _ := decode(t.Context(), []byte(yaml), v0, file)
 	if results == nil {
 		t.Error("expected error for wrong type")
 	}
@@ -208,7 +210,7 @@ foo: 1
 				t.Fatalf("unexpected parse error: %v", err)
 			}
 
-			got, _ := decode([]byte(test.yaml), &PublicCodeV0{}, file)
+			got, _ := decode(t.Context(), []byte(test.yaml), &PublicCodeV0{}, file)
 			if got.Error() != test.want.Error() {
 				t.Errorf("got:\n%v\nwant:\n%v", got, test.want)
 			}
@@ -279,7 +281,7 @@ description:
 
 			v0 := &PublicCodeV0{}
 
-			got, _ := decode([]byte(test.yaml), v0, file)
+			got, _ := decode(t.Context(), []byte(test.yaml), v0, file)
 			if got.Error() != test.want.Error() {
 				t.Errorf("got:\n%v\nwant:\n%v", got, test.want)
 			}
@@ -422,7 +424,7 @@ func TestDecodeTaggedMappingAsList(t *testing.T) {
 			}
 
 			var document PublicCodeV0
-			results, _ := decode([]byte(input), &document, file)
+			results, _ := decode(t.Context(), []byte(input), &document, file)
 			if len(results) != 1 {
 				t.Fatalf("expected one decoding error, got %v", results)
 			}
@@ -444,9 +446,51 @@ func TestDecodeUnknownFieldAliasChain(t *testing.T) {
 	}
 
 	var document PublicCodeV0
-	results, wrongTypes := decode(data, &document, file)
+	results, wrongTypes := decode(t.Context(), data, &document, file)
 	if len(results) != 11 || len(wrongTypes) != 0 || document.Name != "Medusa" {
 		t.Fatalf("unexpected decoded result: name=%q, wrong types=%v, errors=%v", document.Name, wrongTypes, results)
+	}
+}
+
+func TestDecodeStopsWrongTypeRetries(t *testing.T) {
+	// Every value must be a mapping, and each one decodes the file again.
+	var b strings.Builder
+
+	b.WriteString("publiccodeYmlVersion: \"0.4\"\ndescription:\n")
+
+	for i := range 1000 {
+		fmt.Fprintf(&b, "  k%d: 1\n", i)
+	}
+
+	data := []byte(b.String())
+
+	file, err := parser.ParseBytes(data, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name      string
+		cancelled bool
+		want      int
+	}{
+		{"byte budget", false, decodeRetryBytes/len(data) + 1},
+		{"cancelled context", true, 1},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			if test.cancelled {
+				cancel()
+			}
+			defer cancel()
+
+			results, wrongTypes := decode(ctx, data, &PublicCodeV0{}, file)
+			if len(results) != test.want || len(wrongTypes) != test.want {
+				t.Errorf("got %d errors and %d wrong types, want %d", len(results), len(wrongTypes), test.want)
+			}
+		})
 	}
 }
 

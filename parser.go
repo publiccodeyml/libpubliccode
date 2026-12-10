@@ -528,7 +528,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 		v0 := &PublicCodeV0{}
 		validateFields = validateFieldsV0
 
-		decodeResults, wrongTypes = decode(b, v0, file)
+		decodeResults, wrongTypes = decode(ctx, b, v0, file)
 
 		if isBasedOnIsString(file) {
 			line, column := getPositionInFile("isBasedOn", file)
@@ -547,7 +547,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 		v1 := &PublicCodeV1{}
 		validateFields = validateFieldsV1
 
-		decodeResults, wrongTypes = decode(b, v1, file)
+		decodeResults, wrongTypes = decode(ctx, b, v1, file)
 		publiccode = v1
 	}
 
@@ -963,7 +963,7 @@ func findKeyAtLine(node ast.Node, targetLine int, prefix string) string {
 // dropped from a private copy of the AST and decoding starts again.
 //
 // The second return value holds the keys whose values had the wrong type.
-func decode[T any](data []byte, publiccode *T, file *ast.File) (ValidationResults, []string) {
+func decode[T any](ctx context.Context, data []byte, publiccode *T, file *ast.File) (ValidationResults, []string) {
 	var (
 		ve         ValidationResults
 		wrongTypes []string
@@ -993,14 +993,17 @@ func decode[T any](data []byte, publiccode *T, file *ast.File) (ValidationResult
 	// The decoder can point at an anchor's value when an alias has the
 	// wrong type. Check those uses before recovery can erase the anchor.
 	aliasErrors, aliasWrongTypes := dropWrongTypeAliases(
-		work.Docs[0].Body, reflect.TypeFor[T](), file, decodeRetryBytes/max(len(data), 1),
+		work.Docs[0].Body, reflect.TypeFor[T](), file, aliasCheckBytes/max(len(data), 1),
 	)
 	ve = append(ve, aliasErrors...)
 	wrongTypes = append(wrongTypes, aliasWrongTypes...)
 
 	mergeErrors := keysBeforeMergeErrors(work.Docs[0].Body)
 
-	var last T
+	var (
+		last T
+		read int
+	)
 
 	for retry := false; ; retry = true {
 		var zero T
@@ -1051,10 +1054,12 @@ func decode[T any](data []byte, publiccode *T, file *ast.File) (ValidationResult
 		}
 
 		last = *publiccode
+		read += len(data)
 
-		// Each retry decodes the whole file again. Past the budget the
-		// remaining values stay unset, as they did before retries existed.
-		if !dropped || len(ve)*len(data) > decodeRetryBytes {
+		// Each retry decodes the whole file again, so many wrong values
+		// in a small file take long. Past the budget the remaining values
+		// stay unset, as they did before retries existed.
+		if !dropped || ctx.Err() != nil || read > decodeRetryBytes {
 			return append(ve, mergeErrors...), wrongTypes
 		}
 	}
@@ -1209,8 +1214,11 @@ func elemType(t reflect.Type) reflect.Type {
 
 var errDecodePanic = errors.New("YAML decoding failed")
 
+// aliasCheckBytes bounds the bytes the alias checks of decode read.
+const aliasCheckBytes = 16 << 20
+
 // decodeRetryBytes bounds the bytes decode reads across its retries.
-const decodeRetryBytes = 16 << 20
+const decodeRetryBytes = 1 << 20
 
 // decodeNode decodes node into v.
 func decodeNode(node ast.Node, v any) (err error) {

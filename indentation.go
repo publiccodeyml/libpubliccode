@@ -47,7 +47,9 @@ func overIndentedDescription(message string, tk *token.Token) (string, int, int)
 		return "", 0, 0
 	}
 
-	return overIndentedLineDescription(tk.Position.Line, tk.Position.Column, previousSignificant(tk)),
+	entry := tk.Type == token.SequenceEntryType
+
+	return overIndentedLineDescription(tk.Position.Line, tk.Position.Column, previousSignificant(tk), entry),
 		tk.Position.Line, tk.Position.Column
 }
 
@@ -65,7 +67,7 @@ func continuedScalarDescription(tk *token.Token) (string, int, int) {
 	line := next.Position.Line
 	column := len(lastLine) - len(strings.TrimLeft(lastLine, " \t")) + 1
 
-	description := overIndentedLineDescription(line, column, tk)
+	description := overIndentedLineDescription(line, column, tk, false)
 	if description == "" {
 		return "", 0, 0
 	}
@@ -75,15 +77,17 @@ func continuedScalarDescription(tk *token.Token) (string, int, int) {
 
 // overIndentedLineDescription describes the line starting at line and
 // column, after the token prev, when it is indented deeper than the key
-// above it whose value is already complete, or returns "".
-func overIndentedLineDescription(line, column int, prev *token.Token) string {
+// above it whose value is already complete, or returns "". entry tells
+// whether the line starts a list item: such a line can only be aligned
+// with the list item above it.
+func overIndentedLineDescription(line, column int, prev *token.Token, entry bool) string {
 	if prev == nil || prev.Position.Line >= line {
 		return ""
 	}
 
 	hasValue := false
 
-	var child *token.Token
+	var child, item *token.Token
 
 	// Keys inside a flow collection, such as "license" in
 	// "legal: {license: MIT}", are not indentation levels.
@@ -115,6 +119,14 @@ func overIndentedLineDescription(line, column int, prev *token.Token) string {
 			continue
 		}
 
+		// A list item counts only when no key between it and the line is
+		// indented less than it: such a key starts another value.
+		if t.Type == token.SequenceEntryType && t.Position.Column > column &&
+			(child == nil || t.Position.Column < child.Position.Column) &&
+			(item == nil || t.Position.Column < item.Position.Column) {
+			item = t
+		}
+
 		if t.Type != token.MappingValueType {
 			hasValue = true
 
@@ -137,6 +149,14 @@ func overIndentedLineDescription(line, column int, prev *token.Token) string {
 
 		if !hasValue || key.Position.Line >= line {
 			return ""
+		}
+
+		if entry && item != nil {
+			return fmt.Sprintf(
+				"list item is indented less than the list item on line %d and deeper than key %q on line %d: "+
+					"align it with the list item on line %d",
+				item.Position.Line, key.Value, key.Position.Line, item.Position.Line,
+			)
 		}
 
 		if child != nil {

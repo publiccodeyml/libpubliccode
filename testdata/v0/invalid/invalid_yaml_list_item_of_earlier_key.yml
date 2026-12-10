@@ -1,0 +1,9 @@
+publiccodeYmlVersion: "0"
+
+legal:
+    authorsFile: AUTHORS
+    repoOwner:
+      - Example Owner
+    license: AGPL-3.0-or-later
+ # Indented between legal and its keys, after a list of an earlier key: this YAML file is invalid
+ - Another Owner

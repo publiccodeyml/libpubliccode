@@ -1,0 +1,6 @@
+publiccodeYmlVersion: "0"
+
+platforms:
+  - web
+ # Indented between platforms and its first item: this YAML file is invalid
+ - linux

@@ -83,6 +83,9 @@ If you want to know more about how to add new fields, check out the
 [publiccode.yml project](https://github.com/publiccodeyml/publiccode.yml)
 and its [CONTRIBUTING.md](https://github.com/publiccodeyml/publiccode.yml/blob/main/CONTRIBUTING.md)
 guidelines.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[AI tools policy](AI_POLICY.md) before you open an issue or a pull
+request.
 
 ## See also
 

@@ -1,6 +1,5 @@
 name: Bug report or enhancement
 description: Report a bug or an enhancement to libpubliccode or publiccode-parser
-labels: [enhancement, waiting-for-triage]
 body:
   - type: textarea
     id: description

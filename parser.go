@@ -751,6 +751,7 @@ func findKeyPos(node ast.Node, parts []string) (int, int) {
 		return 0, 0
 	}
 
+	//nolint:gosec // parts is nonempty, checked above.
 	part := parts[0]
 
 	arrayIdx := -1

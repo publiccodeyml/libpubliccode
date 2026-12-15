@@ -417,7 +417,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 	}
 
 	if len(file.Docs) > 1 {
-		return nil, ValidationResults{newValidationError("", "multiple YAML documents in one file are not supported")}
+		return nil, ValidationResults{secondDocumentError(file.Docs[0], file.Docs[1])}
 	}
 
 	if err := notMappingError(file.Docs[0].Body, b); err != nil {
@@ -1437,4 +1437,22 @@ func toURL(file string) (*url.URL, error) {
 	} else {
 		return nil, fmt.Errorf("getting absolute path for %q: %w", file, err)
 	}
+}
+
+// secondDocumentError reports the second YAML document at the line where
+// it starts: its "---" marker, or the line after the "..." marker ending
+// the first one.
+func secondDocumentError(first, second *ast.DocumentNode) ValidationError {
+	verr := newValidationError("", "multiple YAML documents in one file are not supported")
+
+	tok := second.Start
+	if tok == nil && first.End != nil {
+		tok = first.End.Next
+	}
+
+	if tok != nil && tok.Position != nil {
+		verr.Line, verr.Column = tok.Position.Line, tok.Position.Column
+	}
+
+	return verr
 }

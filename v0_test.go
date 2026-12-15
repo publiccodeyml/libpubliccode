@@ -67,7 +67,13 @@ func TestValidWithWarningTestcasesV0_NoNetwork(t *testing.T) {
 func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 	expected := map[string]error{
 		"yaml_version_directive_multiple_documents.yml": ValidationResults{
-			ValidationError{Key: "", Description: "multiple YAML documents in one file are not supported", Line: 0, Column: 0},
+			ValidationError{Key: "", Description: "multiple YAML documents in one file are not supported", Line: 39, Column: 1},
+		},
+		"yaml_trailing_document_marker.yml": ValidationResults{
+			ValidationError{Key: "", Description: "multiple YAML documents in one file are not supported", Line: 51, Column: 1},
+		},
+		"yaml_document_after_end_marker.yml": ValidationResults{
+			ValidationError{Key: "", Description: "multiple YAML documents in one file are not supported", Line: 52, Column: 1},
 		},
 		"yaml_version_directive_wrong_type.yml": ValidationResults{
 			ValidationError{Key: "name", Description: "must be a string", Line: 5, Column: 1},

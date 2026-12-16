@@ -252,7 +252,7 @@ func WithUserAgent(userAgent string) Option {
 }
 
 // The clients share one pair of transports per address policy, so parsers
-// created for each manifest reuse pooled connections instead of each keeping
+// created for each file reuse pooled connections instead of each keeping
 // their own idle ones open until IdleConnTimeout. A transport holds no
 // per-client setting: the timeout and redirect policy live on the client and
 // the User-Agent and credentials on the request.

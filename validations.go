@@ -31,7 +31,7 @@ func init() {
 
 var errMissingURLScheme = errors.New("missing URL scheme")
 
-// downloadError is a failed request for a file the manifest points to.
+// downloadError is a failed request for a file the publiccode.yml points to.
 // URL is the address requested, which may be a raw URL resolved from a
 // relative path, and Err the cause, which does not name it.
 type downloadError struct {

@@ -10,7 +10,7 @@ import (
 
 // deprecatedLicenseWarnings warns once for every license identifier in the
 // SPDX expression that the SPDX License List marks as deprecated. These
-// identifiers are still valid, so the manifest is too, but some of them,
+// identifiers are still valid, so the file is too, but some of them,
 // like GPL-3.0, don't say whether later versions of the license apply.
 func deprecatedLicenseWarnings(key string, expression string) ValidationResults {
 	// An invalid expression gives no licenses here: is_spdx_expression

@@ -58,7 +58,7 @@ mypubliccode.yml:48:3: warning: legal.authorsFile: This key is DEPRECATED and wi
 ```
 
 The argument can also be the URL of a remote `publiccode.yml`, so you can
-check the manifest of a published repository without cloning it:
+check the publiccode.yml of a published repository without cloning it:
 
 ```shell
 publiccode-parser https://raw.githubusercontent.com/publiccodeyml/libpubliccode/main/publiccode.yml

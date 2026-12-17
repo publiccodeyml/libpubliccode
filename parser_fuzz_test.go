@@ -14,7 +14,7 @@ func FuzzParseStream(f *testing.F) {
 	}
 
 	if len(files) == 0 {
-		f.Fatal("no manifest fixtures found")
+		f.Fatal("no publiccode.yml fixtures found")
 	}
 
 	for _, file := range files {
@@ -32,7 +32,7 @@ func FuzzParseStream(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		// Invalid manifests may return errors, but must never panic.
+		// Invalid files may return errors, but must never panic.
 		_, _ = parser.ParseStream(bytes.NewReader(data))
 	})
 }

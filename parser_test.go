@@ -56,7 +56,7 @@ func TestExport(t *testing.T) {
 	}
 }
 
-// Test that the export leaves out keys the source manifest does not set.
+// Test that the export leaves out keys the source file does not set.
 func TestExportOmitsUnsetFields(t *testing.T) {
 	parser, err := NewParser(ParserConfig{DisableNetwork: true})
 	if err != nil {
@@ -69,11 +69,11 @@ func TestExportOmitsUnsetFields(t *testing.T) {
 	if results, ok := errors.AsType[ValidationResults](err); ok {
 		for _, result := range results {
 			if _, ok := errors.AsType[ValidationWarning](result); !ok {
-				t.Fatalf("Failed to parse manifest: %v", err)
+				t.Fatalf("Failed to parse publiccode.yml: %v", err)
 			}
 		}
 	} else if err != nil {
-		t.Fatalf("Failed to parse manifest: %v", err)
+		t.Fatalf("Failed to parse publiccode.yml: %v", err)
 	}
 
 	exportedYAML, err := publiccode.ToYAML()

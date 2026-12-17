@@ -38,9 +38,9 @@ func countingServer(t *testing.T, status int) (*httptest.Server, func(path strin
 	}
 }
 
-// v0ManifestWithLanguages returns a manifest whose description languages all
+// v0PubliccodeWithLanguages returns a publiccode.yml whose description languages all
 // name the same documentation, apiDocumentation and screenshot URLs.
-func v0ManifestWithLanguages(base string, langs []string) string {
+func v0PubliccodeWithLanguages(base string, langs []string) string {
 	var b strings.Builder
 
 	b.WriteString("publiccodeYmlVersion: \"0.5\"\nname: Test\nurl: \"" + base + "/repo\"\n")
@@ -97,7 +97,7 @@ func TestParseChecksEachURLOnce(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			_, err = p.ParseStream(strings.NewReader(v0ManifestWithLanguages(srv.URL, urlCheckLanguages)))
+			_, err = p.ParseStream(strings.NewReader(v0PubliccodeWithLanguages(srv.URL, urlCheckLanguages)))
 
 			checkOneRequestPerURL(t, requests, status, err)
 		})
@@ -141,10 +141,10 @@ func TestParseChecksURLsAgainOnTheNextParse(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	manifest := v0ManifestWithLanguages(srv.URL, []string{"en", "it"})
+	content := v0PubliccodeWithLanguages(srv.URL, []string{"en", "it"})
 
 	for range 2 {
-		_, _ = p.ParseStream(strings.NewReader(manifest))
+		_, _ = p.ParseStream(strings.NewReader(content))
 	}
 
 	if n := requests("/docs"); n != 2 {
@@ -191,7 +191,7 @@ func TestParseChecksLargeFilesWithoutDownloadingThem(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = p.ParseStream(strings.NewReader(v0ManifestWithLanguages(srv.URL, []string{"en"})))
+	_, err = p.ParseStream(strings.NewReader(v0PubliccodeWithLanguages(srv.URL, []string{"en"})))
 
 	for _, key := range []string{"documentation", "apiDocumentation", "screenshots[0]"} {
 		if err != nil && strings.Contains(err.Error(), "description.en."+key+":") {

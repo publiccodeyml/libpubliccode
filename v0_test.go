@@ -403,8 +403,14 @@ func TestInvalidTestcasesV0(t *testing.T) {
 		"fundedBy_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "fundedBy", Description: "must be a list", Line: 16, Column: 1},
 		},
-		"fundedBy_uri_missing.yml": ValidationResults{
-			ValidationError{File: "", Key: "fundedBy[0].uri", Description: "uri is a required field", Line: 18, Column: 5},
+		"fundedBy_name_missing.yml": ValidationResults{
+			ValidationError{File: "", Key: "fundedBy[0].name", Description: "name is a required field", Line: 17, Column: 5},
+		},
+		"fundedBy_name_empty.yml": ValidationResults{
+			ValidationError{File: "", Key: "fundedBy[0].name", Description: "name is a required field", Line: 18, Column: 5},
+		},
+		"fundedBy_uri_empty.yml": ValidationResults{
+			ValidationError{File: "", Key: "fundedBy[0].uri", Description: "uri is not a valid URI", Line: 19, Column: 5},
 		},
 		"fundedBy_uri_wrong_italian_pa.yml": ValidationResults{
 			ValidationError{File: "", Key: "fundedBy[0].uri", Description: "uri is not a valid URI", Line: 20, Column: 5},

@@ -101,6 +101,32 @@ func TestExportOmitsUnsetFields(t *testing.T) {
 	}
 }
 
+// Test that the export leaves out the URI of a funder that has none.
+func TestExportOmitsUnsetFunderURI(t *testing.T) {
+	parser, err := NewParser(ParserConfig{DisableNetwork: true})
+	if err != nil {
+		t.Fatalf("Can't create Parser: %v", err)
+	}
+
+	publiccode, err := parser.Parse("testdata/v0/valid/fundedBy_uri_missing.yml")
+	if err != nil {
+		t.Fatalf("Failed to parse valid file: %v", err)
+	}
+
+	exportedYAML, err := publiccode.ToYAML()
+	if err != nil {
+		t.Fatalf("Failed to export YAML: %v", err)
+	}
+
+	if bytes.Contains(exportedYAML, []byte("uri:")) {
+		t.Errorf("Exported YAML contains an unset funder URI:\n%s", exportedYAML)
+	}
+
+	if _, err := parser.ParseStream(bytes.NewBuffer(exportedYAML)); err != nil {
+		t.Errorf("Failed to parse exported file: %v", err)
+	}
+}
+
 // TestParseConcurrent verifies that multiple goroutines can call Parse on the same
 // Parser instance simultaneously without data races, and that each call uses the
 // correct baseURL for its file.

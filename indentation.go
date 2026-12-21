@@ -25,6 +25,12 @@ var indentationMessages = map[string]bool{
 // the colon after it, and reports the error at the start of the value.
 const continuedScalarMessage = "mapping value is not allowed in this context"
 
+// listItemKeyMessage is the go-yaml message for a key on the lines
+// under a list item written as plain text, as with "versionMin" under
+// "- Oracle". go-yaml reads the item and the key as one plain scalar
+// and reports the error at the start of the item.
+const listItemKeyMessage = "unexpected key name"
+
 // overIndentedDescription describes the syntax error at tk when the
 // error comes from a line indented deeper than the key above it whose
 // value is already complete, and returns the line and column where that
@@ -41,6 +47,10 @@ func overIndentedDescription(message string, tk *token.Token) (string, int, int)
 
 	if message == continuedScalarMessage {
 		return continuedScalarDescription(tk)
+	}
+
+	if message == listItemKeyMessage {
+		return listItemKeyDescription(tk)
 	}
 
 	if !indentationMessages[message] {
@@ -73,6 +83,47 @@ func continuedScalarDescription(tk *token.Token) (string, int, int) {
 	}
 
 	return description, line, column
+}
+
+// listItemKeyDescription handles a list item tk written as plain text
+// that go-yaml continued onto the next lines up to a colon: the last of
+// those lines is a key under an item that already has a value.
+func listItemKeyDescription(tk *token.Token) (string, int, int) {
+	next := tk.Next
+	if tk.Type != token.StringType || next == nil || next.Type != token.MappingValueType ||
+		next.Position == nil || next.Position.Line <= tk.Position.Line {
+		return "", 0, 0
+	}
+
+	if entry := previousSignificant(tk); entry == nil || entry.Type != token.SequenceEntryType {
+		return "", 0, 0
+	}
+
+	lines := strings.Split(tk.Origin, "\n")
+	if len(lines) < 2 {
+		return "", 0, 0
+	}
+
+	// The value of an item may start on a line after the "-".
+	item := ""
+	for _, l := range lines[:len(lines)-1] {
+		if item = strings.TrimSpace(l); item != "" {
+			break
+		}
+	}
+
+	if item == "" {
+		return "", 0, 0
+	}
+
+	lastLine := lines[len(lines)-1]
+	column := len(lastLine) - len(strings.TrimLeft(lastLine, " \t")) + 1
+
+	return fmt.Sprintf(
+		"line is indented under list item %q on line %d, which already has a value: "+
+			"align it with the key it belongs to",
+		item, tk.Position.Line,
+	), next.Position.Line, column
 }
 
 // overIndentedLineDescription describes the line starting at line and

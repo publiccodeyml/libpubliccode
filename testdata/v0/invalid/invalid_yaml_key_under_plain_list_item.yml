@@ -1,0 +1,6 @@
+publiccodeYmlVersion: "0"
+
+dependsOn:
+  proprietary:
+    - Oracle
+      versionMin: "11.4"

@@ -1,11 +1,13 @@
 package publiccode
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -149,5 +151,66 @@ func TestParseHTTPClosesBody(t *testing.T) {
 				t.Error("response body was not closed")
 			}
 		})
+	}
+}
+
+func TestParseHTTPRedirectResolvesRelativeFilesFromTarget(t *testing.T) {
+	content, err := os.ReadFile("testdata/v0/valid/valid.minimal.v0.8.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logo, err := os.ReadFile("testdata/v0/valid/assets/img/logo.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var (
+		oldLogoRequests atomic.Int32
+		srv             *httptest.Server
+	)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/old/publiccode.yml", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/new/publiccode.yml", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("/new/publiccode.yml", func(w http.ResponseWriter, _ *http.Request) {
+		// Point the repository at this server, so that no check leaves it.
+		file := strings.Replace(string(content),
+			"https://github.com/italia/developers.italia.it.git", srv.URL+"/repo.git", 1)
+		_, _ = w.Write([]byte(file + "logo: logo.png\n"))
+	})
+	mux.HandleFunc("/new/logo.png", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(logo)
+	})
+	mux.HandleFunc("/old/logo.png", func(w http.ResponseWriter, _ *http.Request) {
+		oldLogoRequests.Add(1)
+		w.WriteHeader(http.StatusNotFound)
+	})
+
+	srv = httptest.NewServer(mux)
+	defer srv.Close()
+
+	p, err := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = p.Parse(srv.URL + "/old/publiccode.yml")
+
+	var results ValidationResults
+	if err != nil && !errors.As(err, &results) {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	for _, r := range results {
+		var e ValidationError
+		if errors.As(r, &e) && e.Key == "logo" {
+			t.Errorf("unexpected logo error: %s", e.Description)
+		}
+	}
+
+	if n := oldLogoRequests.Load(); n != 0 {
+		t.Errorf("logo fetched %d times beside the redirecting address", n)
 	}
 }

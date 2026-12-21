@@ -239,6 +239,8 @@ func (p *Parser) ParseWithContext(ctx context.Context, uri string) (PublicCode, 
 		return nil, fmt.Errorf("invalid URL '%s': %w", uri, err)
 	}
 
+	fileName := diagnosticFileName(uri, fileURL)
+
 	if fileURL.Scheme == "file" {
 		stream, err = os.Open(fileURL.Path)
 		if err != nil {
@@ -264,11 +266,15 @@ func (p *Parser) ParseWithContext(ctx context.Context, uri string) (PublicCode, 
 		}
 
 		stream = resp.Body
+
+		// Relative files sit beside the file that was served, not beside
+		// the address that redirected to it.
+		fileURL = resp.Request.URL
 	}
 
 	defer stream.Close()
 
-	return p.parseStream(ctx, stream, fileURL, diagnosticFileName(uri, fileURL))
+	return p.parseStream(ctx, stream, fileURL, fileName)
 }
 
 func (p *Parser) parseStream(ctx context.Context, in io.Reader, fileURL *url.URL, fileName string) (PublicCode, error) {

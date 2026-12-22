@@ -81,6 +81,15 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 		"platforms_alias_wrong_type.yml": ValidationResults{
 			ValidationError{Key: "platforms", Description: "must be a list", Line: 6, Column: 1},
 		},
+		"platforms_wrong_type_item_anchored.yml": ValidationResults{
+			ValidationError{Key: "platforms[1]", Description: "wrong type for this field", Line: 9, Column: 5},
+		},
+		"platforms_wrong_type_item_tagged.yml": ValidationResults{
+			ValidationError{Key: "platforms[1]", Description: "must be a string", Line: 9, Column: 5},
+		},
+		"maintenance_contacts_name_missing_anchored.yml": ValidationResults{
+			ValidationError{Key: "maintenance.contacts[1].name", Description: "name is a required field", Line: 47, Column: 7},
+		},
 		"localisation_localisationReady_alias_wrong_type.yml": ValidationResults{
 			ValidationError{Key: "localisation.localisationReady", Description: "must be true or false", Line: 46, Column: 3},
 		},

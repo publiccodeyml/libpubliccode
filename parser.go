@@ -801,7 +801,7 @@ func findKeyPos(node ast.Node, parts []string) (int, int) {
 		}
 	}
 
-	switch n := node.(type) {
+	switch n := untagged(node).(type) {
 	case *ast.MappingNode:
 		for _, mv := range n.Values {
 			tok := mv.Key.GetToken()
@@ -817,7 +817,7 @@ func findKeyPos(node ast.Node, parts []string) (int, int) {
 
 			if arrayIdx >= 0 {
 				// Navigate into the sequence at this index.
-				seq, ok := mv.Value.(*ast.SequenceNode)
+				seq, ok := untagged(mv.Value).(*ast.SequenceNode)
 				if !ok || arrayIdx >= len(seq.Values) {
 					// Value is not a sequence or index out of bounds:
 					// fall back to the key's own position.
@@ -882,18 +882,32 @@ func findKeyPos(node ast.Node, parts []string) (int, int) {
 		}
 	case *ast.DocumentNode:
 		return findKeyPos(n.Body, parts)
-	case *ast.AnchorNode:
-		return findKeyPos(n.Value, parts)
+	case nil:
+		return 0, 0
 	default:
 		// Node is a scalar or unexpected type
 		// Return the node's own token so the position points to the
 		// mistyped value.
-		if tok := node.GetToken(); tok != nil {
+		if tok := n.GetToken(); tok != nil {
 			return tok.Position.Line, tok.Position.Column
 		}
 	}
 
 	return 0, 0
+}
+
+// untagged returns the value behind the anchors and tags in front of node.
+func untagged(node ast.Node) ast.Node { //nolint:ireturn // the result can be any kind of node
+	for {
+		switch n := node.(type) {
+		case *ast.AnchorNode:
+			node = n.Value
+		case *ast.TagNode:
+			node = n.Value
+		default:
+			return node
+		}
+	}
 }
 
 // findKeyAtLine traverses the AST and returns the dot-separated YAML

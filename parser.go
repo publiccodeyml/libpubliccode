@@ -53,10 +53,6 @@ var errHTTPStatus = errors.New("unexpected HTTP status")
 
 var reMapKey = regexp.MustCompile(`\[([[:alpha:]]+)\]`)
 
-// reMapKeyTag matches every map key in brackets, including language tags
-// with a region such as en-GB, which reMapKey leaves in brackets.
-var reMapKeyTag = regexp.MustCompile(`\[([[:alpha:]][[:alnum:]-]*)\]`)
-
 // ParserConfig configures parsing and validation of publiccode.yml files.
 type ParserConfig struct {
 	// DisableNetwork disables all network tests (eg. URL existence). This
@@ -521,14 +517,14 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 
 	var (
 		decodeResults ValidationResults
-		wrongTypes    []string
+		replaced      positionSet
 	)
 
 	if version[0] == '0' {
 		v0 := &PublicCodeV0{}
 		validateFields = validateFieldsV0
 
-		decodeResults, wrongTypes = decode(ctx, b, v0, file)
+		decodeResults, replaced = decode(ctx, b, v0, file)
 
 		if isBasedOnIsString(file) {
 			line, column := getPositionInFile("isBasedOn", file)
@@ -547,7 +543,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 		v1 := &PublicCodeV1{}
 		validateFields = validateFieldsV1
 
-		decodeResults, wrongTypes = decode(ctx, b, v1, file)
+		decodeResults, replaced = decode(ctx, b, v1, file)
 		publiccode = v1
 	}
 
@@ -555,6 +551,8 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 		sortByPosition(decodeResults)
 		ve = append(ve, decodeResults...)
 	}
+
+	wrongTypes := newWrongTypeFinder(file, replaced)
 
 	err = sharedValidate.Struct(publiccode)
 	if err != nil {
@@ -567,7 +565,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 
 				// The wrong type error already names this value, or the rule
 				// compared against the placeholder that replaced it.
-				if isUnder(key, wrongTypes) || dependsOnWrongType(err, key, publiccode, wrongTypes) {
+				if wrongTypes.covers(key) || dependsOnWrongType(err, key, publiccode, wrongTypes) {
 					continue
 				}
 
@@ -644,7 +642,7 @@ func (p *Parser) parseAndValidate( //nolint:maintidx
 				switch {
 				case errors.As(result, &valErr):
 					// Recovery replaced the wrong value, so this check saw a placeholder.
-					if isUnder(valErr.Key, wrongTypes) {
+					if wrongTypes.covers(valErr.Key) {
 						continue
 					}
 
@@ -962,12 +960,10 @@ func findKeyAtLine(node ast.Node, targetLine int, prefix string) string {
 // report present keys as missing. After each error the offending value is
 // dropped from a private copy of the AST and decoding starts again.
 //
-// The second return value holds the keys whose values had the wrong type.
-func decode[T any](ctx context.Context, data []byte, publiccode *T, file *ast.File) (ValidationResults, []string) {
-	var (
-		ve         ValidationResults
-		wrongTypes []string
-	)
+// The second return value holds the positions of the values that had the wrong
+// type and were replaced with null.
+func decode[T any](ctx context.Context, data []byte, publiccode *T, file *ast.File) (ValidationResults, positionSet) {
+	var ve ValidationResults
 
 	// Positions in the copy match the ones in file, which is left untouched
 	// for later lookups.
@@ -992,11 +988,10 @@ func decode[T any](ctx context.Context, data []byte, publiccode *T, file *ast.Fi
 
 	// The decoder can point at an anchor's value when an alias has the
 	// wrong type. Check those uses before recovery can erase the anchor.
-	aliasErrors, aliasWrongTypes := dropWrongTypeAliases(
+	aliasErrors, wrongTypes := dropWrongTypeAliases(
 		work.Docs[0].Body, reflect.TypeFor[T](), file, aliasCheckBytes/max(len(data), 1),
 	)
 	ve = append(ve, aliasErrors...)
-	wrongTypes = append(wrongTypes, aliasWrongTypes...)
 
 	mergeErrors := keysBeforeMergeErrors(work.Docs[0].Body)
 
@@ -1018,7 +1013,7 @@ func decode[T any](ctx context.Context, data []byte, publiccode *T, file *ast.Fi
 		var (
 			unknownErr *yaml.UnknownFieldError
 			yamlErr    yaml.Error
-			dropped    bool
+			dropped    *token.Token
 		)
 
 		switch {
@@ -1040,8 +1035,8 @@ func decode[T any](ctx context.Context, data []byte, publiccode *T, file *ast.Fi
 			key, dropped = dropNode(work.Docs[0], yamlErr.GetToken(), false)
 			ve = append(ve, decodeError(file, key, yamlErr.GetToken(), description))
 
-			if dropped {
-				wrongTypes = append(wrongTypes, key)
+			if dropped != nil {
+				wrongTypes[*dropped.Position] = true
 			}
 		default:
 			// An error the decoder hits before setting anything, on a
@@ -1059,7 +1054,7 @@ func decode[T any](ctx context.Context, data []byte, publiccode *T, file *ast.Fi
 		// Each retry decodes the whole file again, so many wrong values
 		// in a small file take long. Past the budget the remaining values
 		// stay unset, as they did before retries existed.
-		if !dropped || ctx.Err() != nil || read > decodeRetryBytes {
+		if dropped == nil || ctx.Err() != nil || read > decodeRetryBytes {
 			return append(ve, mergeErrors...), wrongTypes
 		}
 	}
@@ -1138,20 +1133,9 @@ func sharedValue(node ast.Node, tok *token.Token, shared bool) bool {
 	return false
 }
 
-// isUnder reports whether key is one of keys or a path below one of them.
-// keys use the YAML path form, so map keys in brackets are compared as
-// dotted keys.
-func isUnder(key string, keys []string) bool {
-	key = reMapKeyTag.ReplaceAllString(key, ".$1")
-
-	return slices.ContainsFunc(keys, func(k string) bool {
-		return key == k || strings.HasPrefix(key, k+".") || strings.HasPrefix(key, k+"[")
-	})
-}
-
 // dependsOnWrongType reports whether err comes from a rule that reads a
 // sibling field, such as required_if, and that field had the wrong type.
-func dependsOnWrongType(err validator.FieldError, key string, doc any, wrongTypes []string) bool {
+func dependsOnWrongType(err validator.FieldError, key string, doc any, wrongTypes *wrongTypeFinder) bool {
 	params := strings.Fields(err.Param())
 
 	var fields []string
@@ -1195,7 +1179,7 @@ func dependsOnWrongType(err validator.FieldError, key string, doc any, wrongType
 		}
 
 		yamlName, _, _ := strings.Cut(field.Tag.Get("yaml"), ",")
-		if isUnder(prefix+yamlName, wrongTypes) {
+		if wrongTypes.covers(prefix + yamlName) {
 			return true
 		}
 	}
@@ -1263,16 +1247,17 @@ func decodeError(file *ast.File, key string, tok *token.Token, description strin
 
 // dropNode finds the node starting at tok and returns its key path. A mapping
 // entry is removed when isKey is set and tok is its key; otherwise the value
-// is replaced with null. The bool reports whether the tree changed.
-func dropNode(node ast.Node, tok *token.Token, isKey bool) (string, bool) {
+// is replaced with null. The returned token is the one of the removed key or
+// value, nil when the tree did not change.
+func dropNode(node ast.Node, tok *token.Token, isKey bool) (string, *token.Token) {
 	if tok == nil {
-		return "", false
+		return "", nil
 	}
 
 	return dropIn(node, node, tok, isKey, "")
 }
 
-func dropIn(root, node ast.Node, tok *token.Token, isKey bool, prefix string) (string, bool) {
+func dropIn(root, node ast.Node, tok *token.Token, isKey bool, prefix string) (string, *token.Token) {
 	switch n := node.(type) {
 	case *ast.DocumentNode:
 		return dropIn(root, n.Body, tok, isKey, prefix)
@@ -1283,7 +1268,7 @@ func dropIn(root, node ast.Node, tok *token.Token, isKey bool, prefix string) (s
 
 				n.Values = slices.Delete(n.Values, i, i+1)
 
-				return entryKey(prefix, mv), true
+				return entryKey(prefix, mv), tok
 			}
 
 			if key, dropped := dropIn(root, mv, tok, isKey, prefix); key != "" {
@@ -1295,7 +1280,7 @@ func dropIn(root, node ast.Node, tok *token.Token, isKey bool, prefix string) (s
 
 		if isKey && n.Key.GetToken() == tok {
 			// A lone entry has no MappingNode to remove it from.
-			return key, false
+			return key, nil
 		}
 
 		if !isKey && n.Value != nil && n.Value.GetToken() == tok {
@@ -1334,7 +1319,7 @@ func dropIn(root, node ast.Node, tok *token.Token, isKey bool, prefix string) (s
 		return dropIn(root, n.Value, tok, isKey, prefix)
 	}
 
-	return "", false
+	return "", nil
 }
 
 func entryKey(prefix string, mv *ast.MappingValueNode) string {
@@ -1350,18 +1335,21 @@ func entryKey(prefix string, mv *ast.MappingValueNode) string {
 	return prefix + "." + tok.Value
 }
 
-// nullify replaces *node with null. It reports false when *node is already
-// null, so decoding cannot loop on the same value.
-func nullify(root ast.Node, node *ast.Node) bool {
+// nullify replaces *node with null and returns the token of the old value. It
+// returns nil when *node is already null, so decoding cannot loop on the same
+// value.
+func nullify(root ast.Node, node *ast.Node) *token.Token {
 	if _, ok := (*node).(*ast.NullNode); ok {
-		return false
+		return nil
 	}
+
+	tok := (*node).GetToken()
 
 	keepAnchors(root, *node)
 
-	*node = ast.Null(token.New("null", "null", (*node).GetToken().Position))
+	*node = ast.Null(token.New("null", "null", tok.Position))
 
-	return true
+	return tok
 }
 
 // keepAnchors keeps the aliases under root that point to an anchor defined in

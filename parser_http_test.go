@@ -234,6 +234,8 @@ func TestParseHTTPResolvesRelativeFilesFromServedAddress(t *testing.T) {
 		query    string
 		redirect bool
 		auth     bool
+		// forceQuery is set when the address ends with an empty query.
+		forceQuery bool
 	}{
 		{
 			name:     "redirect to the host root",
@@ -257,6 +259,13 @@ func TestParseHTTPResolvesRelativeFilesFromServedAddress(t *testing.T) {
 			logoPath: "/files/logo.png",
 			start:    func(srvURL string) string { return srvURL + "/files/publiccode.yml?at=release" },
 			query:    "at=release",
+		},
+		{
+			name:       "empty query in the address",
+			ymlPath:    "/files/publiccode.yml",
+			logoPath:   "/files/logo.png",
+			start:      func(srvURL string) string { return srvURL + "/files/publiccode.yml?" },
+			forceQuery: true,
 		},
 	}
 
@@ -286,7 +295,7 @@ func TestParseHTTPResolvesRelativeFilesFromServedAddress(t *testing.T) {
 					return
 				}
 
-				if r.URL.RawQuery != tt.query {
+				if r.URL.RawQuery != tt.query || strings.HasSuffix(r.RequestURI, "?") != tt.forceQuery {
 					w.WriteHeader(http.StatusNotFound)
 
 					return

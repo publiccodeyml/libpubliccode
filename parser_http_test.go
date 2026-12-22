@@ -214,3 +214,94 @@ func TestParseHTTPRedirectResolvesRelativeFilesFromTarget(t *testing.T) {
 		t.Errorf("logo fetched %d times beside the redirecting address", n)
 	}
 }
+
+func TestParseHTTPResolvesRelativeFilesFromServedAddress(t *testing.T) {
+	content, err := os.ReadFile("testdata/v0/valid/valid.minimal.v0.8.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logo, err := os.ReadFile("testdata/v0/valid/assets/img/logo.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name     string
+		ymlPath  string
+		logoPath string
+		start    func(srvURL string) string
+		redirect bool
+		auth     bool
+	}{
+		{
+			name:     "redirect to the host root",
+			ymlPath:  "/{$}",
+			logoPath: "/logo.png",
+			start:    func(srvURL string) string { return srvURL + "/old/publiccode.yml" },
+			redirect: true,
+		},
+		{
+			name:     "credentials in the address",
+			ymlPath:  "/files/publiccode.yml",
+			logoPath: "/files/logo.png",
+			start: func(srvURL string) string {
+				return strings.Replace(srvURL, "http://", "http://user:pass@", 1) + "/files/publiccode.yml"
+			},
+			auth: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var srv *httptest.Server
+
+			mux := http.NewServeMux()
+			if tt.redirect {
+				mux.HandleFunc("/old/publiccode.yml", func(w http.ResponseWriter, _ *http.Request) {
+					// An absolute address with no path at all.
+					w.Header().Set("Location", srv.URL)
+					w.WriteHeader(http.StatusFound)
+				})
+			}
+
+			mux.HandleFunc(tt.ymlPath, func(w http.ResponseWriter, _ *http.Request) {
+				// Point the repository at this server, so that no check leaves it.
+				file := strings.Replace(string(content),
+					"https://github.com/italia/developers.italia.it.git", srv.URL+"/repo.git", 1)
+				_, _ = w.Write([]byte(file + "logo: logo.png\n"))
+			})
+			mux.HandleFunc(tt.logoPath, func(w http.ResponseWriter, r *http.Request) {
+				if user, pass, _ := r.BasicAuth(); tt.auth && (user != "user" || pass != "pass") {
+					w.WriteHeader(http.StatusUnauthorized)
+
+					return
+				}
+
+				_, _ = w.Write(logo)
+			})
+
+			srv = httptest.NewServer(mux)
+			defer srv.Close()
+
+			p, err := NewParser(ParserConfig{AllowNetworkToPrivateHosts: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			_, err = p.Parse(tt.start(srv.URL))
+
+			var results ValidationResults
+			if err != nil && !errors.As(err, &results) {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			for _, r := range results {
+				var e ValidationError
+				if errors.As(r, &e) && e.Key == "logo" {
+					t.Errorf("unexpected logo error: %s", e.Description)
+				}
+			}
+		})
+	}
+}

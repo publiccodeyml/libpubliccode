@@ -269,9 +269,17 @@ func (p *Parser) ParseWithContext(ctx context.Context, uri string) (PublicCode, 
 
 		// Relative files sit beside the file that was served, not beside
 		// the address that redirected to it. The client only follows
-		// redirects to http and https addresses, whose paths are absolute.
-		if served := resp.Request.URL; strings.HasPrefix(served.Path, "/") {
-			fileURL = &url.URL{Scheme: served.Scheme, Host: served.Host, Path: served.Path}
+		// redirects to http and https addresses, whose paths are absolute
+		// or empty for the root of the host.
+		served := resp.Request.URL
+
+		servedPath := served.Path
+		if servedPath == "" {
+			servedPath = "/"
+		}
+
+		if strings.HasPrefix(servedPath, "/") {
+			fileURL = &url.URL{Scheme: served.Scheme, User: served.User, Host: served.Host, Path: servedPath}
 		}
 	}
 

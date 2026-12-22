@@ -231,6 +231,7 @@ func TestParseHTTPResolvesRelativeFilesFromServedAddress(t *testing.T) {
 		ymlPath  string
 		logoPath string
 		start    func(srvURL string) string
+		query    string
 		redirect bool
 		auth     bool
 	}{
@@ -249,6 +250,13 @@ func TestParseHTTPResolvesRelativeFilesFromServedAddress(t *testing.T) {
 				return strings.Replace(srvURL, "http://", "http://user:pass@", 1) + "/files/publiccode.yml"
 			},
 			auth: true,
+		},
+		{
+			name:     "query in the address",
+			ymlPath:  "/files/publiccode.yml",
+			logoPath: "/files/logo.png",
+			start:    func(srvURL string) string { return srvURL + "/files/publiccode.yml?at=release" },
+			query:    "at=release",
 		},
 	}
 
@@ -274,6 +282,12 @@ func TestParseHTTPResolvesRelativeFilesFromServedAddress(t *testing.T) {
 			mux.HandleFunc(tt.logoPath, func(w http.ResponseWriter, r *http.Request) {
 				if user, pass, _ := r.BasicAuth(); tt.auth && (user != "user" || pass != "pass") {
 					w.WriteHeader(http.StatusUnauthorized)
+
+					return
+				}
+
+				if r.URL.RawQuery != tt.query {
+					w.WriteHeader(http.StatusNotFound)
 
 					return
 				}

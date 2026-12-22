@@ -13,17 +13,19 @@ import (
 // go-yaml can report the anchor's token instead, which would make recovery
 // replace a different field. Only direct type failures are handled here:
 // failures inside the anchored value still need the full decoder context.
-func dropWrongTypeAliases(root ast.Node, typ reflect.Type, file *ast.File, budget int) (ValidationResults, []string) {
+func dropWrongTypeAliases(
+	root ast.Node, typ reflect.Type, file *ast.File, budget int,
+) (ValidationResults, positionSet) {
 	f := unknownKeyFinder{
 		anchors: indexAnchors(root),
 		inside:  map[ast.Node]bool{},
 	}
 	visited := map[visit]bool{}
+	wrongTypes := positionSet{}
 
 	var (
-		results    ValidationResults
-		wrongTypes []string
-		walk       func(*ast.Node, reflect.Type, string)
+		results ValidationResults
+		walk    func(*ast.Node, reflect.Type, string)
 	)
 
 	walk = func(slot *ast.Node, typ reflect.Type, path string) {
@@ -54,7 +56,7 @@ func dropWrongTypeAliases(root ast.Node, typ reflect.Type, file *ast.File, budge
 			if (errors.As(err, &typeErr) || errors.As(err, &nodeErr) || errors.As(err, &overflowErr)) &&
 				errors.As(err, &yamlErr) && yamlErr.GetToken() == anchor.Value.GetToken() {
 				results = append(results, decodeError(file, path, alias.GetToken(), wrongTypeDescription(yamlErr)))
-				wrongTypes = append(wrongTypes, path)
+				wrongTypes[*alias.GetToken().Position] = true
 
 				nullify(root, slot)
 			}

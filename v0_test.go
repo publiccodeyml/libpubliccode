@@ -84,6 +84,13 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 		"localisation_localisationReady_alias_wrong_type.yml": ValidationResults{
 			ValidationError{Key: "localisation.localisationReady", Description: "must be true or false", Line: 46, Column: 3},
 		},
+		"description_en_longDescription_wrong_type_merged.yml": ValidationResults{
+			ValidationError{Key: "description.en-GB.<<.longDescription", Description: "wrong type for this field", Line: 22, Column: 16},
+		},
+		"maintenance_contacts_wrong_type_reused.yml": ValidationResults{
+			ValidationError{Key: "maintenance.contacts[0].name", Description: "wrong type for this field", Line: 46, Column: 7},
+			ValidationError{Key: "maintenance.contacts[4].name", Description: "name is a required field", Line: 52, Column: 7},
+		},
 		"description_en_screenshots_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en-GB.screenshots[0]", Description: "must be a string", Line: 38, Column: 9},
 		},

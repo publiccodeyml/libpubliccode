@@ -279,7 +279,9 @@ func (p *Parser) ParseWithContext(ctx context.Context, uri string) (PublicCode, 
 		}
 
 		if strings.HasPrefix(servedPath, "/") {
-			fileURL = &url.URL{Scheme: served.Scheme, User: served.User, Host: served.Host, Path: servedPath}
+			fileURL = &url.URL{
+				Scheme: served.Scheme, User: served.User, Host: served.Host, Path: servedPath, RawQuery: served.RawQuery,
+			}
 		}
 	}
 

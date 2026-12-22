@@ -268,8 +268,11 @@ func (p *Parser) ParseWithContext(ctx context.Context, uri string) (PublicCode, 
 		stream = resp.Body
 
 		// Relative files sit beside the file that was served, not beside
-		// the address that redirected to it.
-		fileURL = resp.Request.URL
+		// the address that redirected to it. The client only follows
+		// redirects to http and https addresses, whose paths are absolute.
+		if served := resp.Request.URL; strings.HasPrefix(served.Path, "/") {
+			fileURL = &url.URL{Scheme: served.Scheme, Host: served.Host, Path: served.Path}
+		}
 	}
 
 	defer stream.Close()

@@ -105,3 +105,67 @@ func keysBeforeMergeErrors(node ast.Node) ValidationResults {
 
 	return ve
 }
+
+// mergedAliasFinder finds the first alias under a merge key that brings in the
+// value starting at tok.
+type mergedAliasFinder struct {
+	anchors anchorIndex
+	tok     *token.Token
+	inside  map[*ast.AnchorNode]bool
+	found   *ast.AliasNode
+}
+
+// findMergedAlias returns the alias that merges the anchored value starting at
+// tok, or nil. When that value is not a mapping the decoder reports tok, while
+// the wrong value is the alias.
+func findMergedAlias(root ast.Node, tok *token.Token) *ast.AliasNode {
+	f := &mergedAliasFinder{
+		anchors: indexAnchors(root),
+		tok:     tok,
+		inside:  map[*ast.AnchorNode]bool{},
+	}
+	ast.Walk(f, root)
+
+	return f.found
+}
+
+//nolint:ireturn // ast.Walk needs a Visitor back.
+func (f *mergedAliasFinder) Visit(node ast.Node) ast.Visitor {
+	if f.found != nil {
+		return nil
+	}
+
+	if entry, ok := node.(*ast.MappingValueNode); ok && entry.Key.IsMergeKey() {
+		f.found = f.find(entry.Value)
+	}
+
+	return f
+}
+
+func (f *mergedAliasFinder) find(value ast.Node) *ast.AliasNode {
+	switch n := value.(type) {
+	case *ast.AnchorNode:
+		return f.find(n.Value)
+	case *ast.SequenceNode:
+		for _, item := range n.Values {
+			if alias := f.find(item); alias != nil {
+				return alias
+			}
+		}
+	case *ast.AliasNode:
+		anchor := f.anchors.resolve(n)
+		// An anchor can hold an alias of itself.
+		if anchor == nil || f.inside[anchor] {
+			return nil
+		}
+
+		f.inside[anchor] = true
+		defer delete(f.inside, anchor)
+
+		if anchor.Value.GetToken() == f.tok || f.find(anchor.Value) != nil {
+			return n
+		}
+	}
+
+	return nil
+}

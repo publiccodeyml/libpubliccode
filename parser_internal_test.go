@@ -266,7 +266,7 @@ description:
   en-US: {localisedName: US, <<: [*d]}
 `,
 			want: ValidationResults{
-				ValidationError{File: "", Key: "description.en-US", Description: "wrong type for this field", Line: 4, Column: 3},
+				ValidationError{File: "", Key: "description.en-US.<<", Description: "wrong type for this field", Line: 4, Column: 30},
 				ValidationError{File: "", Key: "description.en-US.localisedName", Description: `set before a "<<" merge key that sets it too, write "<<" first`, Line: 4, Column: 11},
 			},
 		},

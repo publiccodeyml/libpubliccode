@@ -1274,7 +1274,7 @@ func dropNode(node ast.Node, tok *token.Token, isKey bool) (string, *token.Token
 func dropIn(root, node ast.Node, tok *token.Token, isKey bool, prefix string) (string, *token.Token) {
 	switch n := node.(type) {
 	case *ast.DocumentNode:
-		return dropIn(root, n.Body, tok, isKey, prefix)
+		return dropValue(root, &n.Body, tok, isKey, prefix)
 	case *ast.MappingNode:
 		for i, mv := range n.Values {
 			if isKey && mv.Key.GetToken() == tok {
@@ -1297,43 +1297,49 @@ func dropIn(root, node ast.Node, tok *token.Token, isKey bool, prefix string) (s
 			return key, nil
 		}
 
-		if !isKey && n.Value != nil && n.Value.GetToken() == tok {
-			return key, nullify(root, &n.Value)
-		}
-
-		path, dropped := dropIn(root, n.Value, tok, isKey, key)
-		if !isKey && path == key+".<<" {
-			return key, nullify(root, &n.Value)
-		}
-
-		return path, dropped
+		return dropValue(root, &n.Value, tok, isKey, key)
 	case *ast.SequenceNode:
 		for i := range n.Values {
 			key := fmt.Sprintf("%s[%d]", prefix, i)
 
-			if !isKey && n.Values[i] != nil && n.Values[i].GetToken() == tok {
-				return key, nullify(root, &n.Values[i])
-			}
-
-			if key, dropped := dropIn(root, n.Values[i], tok, isKey, key); key != "" {
+			if key, dropped := dropValue(root, &n.Values[i], tok, isKey, key); key != "" {
 				return key, dropped
 			}
 		}
 	case *ast.TagNode:
-		if !isKey && n.Value != nil && n.Value.GetToken() == tok {
-			return prefix, nullify(root, &n.Value)
-		}
-
-		return dropIn(root, n.Value, tok, isKey, prefix)
+		return dropValue(root, &n.Value, tok, isKey, prefix)
 	case *ast.AnchorNode:
-		if !isKey && n.Value != nil && n.Value.GetToken() == tok {
-			return prefix, nullify(root, &n.Value)
-		}
-
-		return dropIn(root, n.Value, tok, isKey, prefix)
+		return dropValue(root, &n.Value, tok, isKey, prefix)
 	}
 
 	return "", nil
+}
+
+// dropValue drops the value at slot, whose path is key, or what tok starts
+// inside it. A wrong merge value takes the whole mapping that merges it along.
+// An empty mapping replaces it, since the decoder can't merge null or reach it
+// through an alias.
+func dropValue(root ast.Node, slot *ast.Node, tok *token.Token, isKey bool, key string) (string, *token.Token) {
+	if !isKey && *slot != nil && (*slot).GetToken() == tok {
+		return key, nullify(root, slot)
+	}
+
+	path, dropped := dropIn(root, *slot, tok, isKey, key)
+	// The path stays the same past the anchor or tag of a mapping.
+	if _, isMapping := (*slot).(ast.MapNode); isMapping && !isKey && isMergeValue(path, key) {
+		dropped = nullify(root, slot)
+		*slot = ast.Mapping(dropped, true)
+	}
+
+	return path, dropped
+}
+
+// isMergeValue reports whether path is the value of a merge key in the mapping
+// at key, or an item of the list it merges.
+func isMergeValue(path, key string) bool {
+	rest, ok := strings.CutPrefix(path, joinKey(key, "<<"))
+
+	return ok && (rest == "" || rest[0] == '[' && strings.HasSuffix(rest, "]") && !strings.Contains(rest, "."))
 }
 
 func entryKey(prefix string, mv *ast.MappingValueNode) string {

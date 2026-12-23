@@ -83,6 +83,25 @@ func (f *wrongTypeFinder) walk(node ast.Node, key string) bool {
 			}
 		})
 
+		// A mapping replaced as a whole takes along the keys it would have
+		// merged here, except the ones set again after it.
+		merged := false
+
+		iter := n.MapRange()
+		for iter.Next() {
+			if iter.Key().IsMergeKey() {
+				merged = merged || f.walk(iter.Value(), key)
+			} else if name, ok := f.keys.keyName(iter.Key()); ok {
+				if _, ok := cutKey(key, name); ok {
+					merged = false
+				}
+			}
+		}
+
+		if merged {
+			return true
+		}
+
 		for name, value := range values {
 			if rest, _ := cutKey(key, name); f.walk(value, rest) {
 				return true

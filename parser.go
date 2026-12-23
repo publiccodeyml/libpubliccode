@@ -1041,13 +1041,20 @@ func decode[T any](ctx context.Context, data []byte, publiccode *T, file *ast.Fi
 		case errors.As(err, &yamlErr):
 			var key string
 
+			tok := yamlErr.GetToken()
+			if nodeErr, ok := errors.AsType[*yaml.UnexpectedNodeTypeError](err); ok && nodeErr.Expected == ast.MappingType {
+				if alias := findMergedAlias(work.Docs[0].Body, tok); alias != nil {
+					tok = alias.GetToken()
+				}
+			}
+
 			description := wrongTypeGeneric
-			if !sharedValue(work.Docs[0], yamlErr.GetToken(), false) {
+			if !sharedValue(work.Docs[0], tok, false) {
 				description = wrongTypeDescription(yamlErr)
 			}
 
-			key, dropped = dropNode(work.Docs[0], yamlErr.GetToken(), false)
-			ve = append(ve, decodeError(file, key, yamlErr.GetToken(), description))
+			key, dropped = dropNode(work.Docs[0], tok, false)
+			ve = append(ve, decodeError(file, key, tok, description))
 
 			if dropped != nil {
 				wrongTypes[*dropped.Position] = true

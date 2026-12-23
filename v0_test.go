@@ -100,6 +100,15 @@ func TestInvalidTestcasesV0_NoNetwork(t *testing.T) {
 			ValidationError{Key: "maintenance.contacts[0].name", Description: "wrong type for this field", Line: 46, Column: 7},
 			ValidationError{Key: "maintenance.contacts[4].name", Description: "name is a required field", Line: 52, Column: 7},
 		},
+		"maintenance_contacts_wrong_type_merge.yml": ValidationResults{
+			ValidationError{Key: "maintenance.contacts[0].<<", Description: "wrong type for this field", Line: 47, Column: 7},
+			ValidationError{Key: "maintenance.contacts[4].<<[1]", Description: "wrong type for this field", Line: 55, Column: 33},
+			ValidationError{Key: "maintenance.contacts[5].<<", Description: "wrong type for this field", Line: 57, Column: 7},
+			ValidationError{Key: "maintenance.contacts[3].name", Description: "name is a required field", Line: 53, Column: 7},
+		},
+		"wrong_type_merge.yml": ValidationResults{
+			ValidationError{Key: "<<", Description: "wrong type for this field", Line: 53, Column: 1},
+		},
 		"description_en_screenshots_wrong_type.yml": ValidationResults{
 			ValidationError{File: "", Key: "description.en-GB.screenshots[0]", Description: "must be a string", Line: 38, Column: 9},
 		},

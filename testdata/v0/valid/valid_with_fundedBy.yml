@@ -14,7 +14,8 @@ developmentStatus: development
 softwareType: "standalone/other"
 
 fundedBy:
-  - uri: http://example.org/my-organisation
+  - name: Example funder
+    uri: http://example.org/my-organisation
 
 description:
   en-GB:
